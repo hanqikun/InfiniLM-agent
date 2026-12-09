@@ -1,0 +1,50 @@
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.6.0a0+ecf3bae40a.nv25.1
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+ load weights ......
+No index file found. Scanning all safetensors files...
+Processing files: 0it [00:00, ?it/s]                                    Processing files: 0it [00:00, ?it/s]Processing files: 1it [00:00,  6.90it/s]Processing files: 1it [00:00,  6.86it/s]
+Processing: model.safetensors
+ load weights over! 374.1309642791748 ms 
+
+{
+  "tag": "optimized_bs1",
+  "model": "Qwen2.5-0.5B-Instruct",
+  "batch_size": 1,
+  "input_len": 128,
+  "output_len": 128,
+  "repeat": 5,
+  "config": {
+    "enable_graph": true,
+    "attn": "paged-attn",
+    "num_blocks": 512,
+    "block_size": 256,
+    "dtype": "bfloat16"
+  },
+  "ttft_ms_mean": 3.8016945123672485,
+  "tpot_ms_mean": 2.127923083117628,
+  "decode_tok_s": 469.94179814756103,
+  "total_tok_s": 459.88943067222294,
+  "wall_s_mean": 0.27615333497524264,
+  "gpu_peak_mb": 3304,
+  "gpu_util_mean": 36.142857142857146,
+  "correctness_probe": [
+    323,
+    63762,
+    304,
+    3460,
+    4128,
+    1614,
+    44378,
+    11,
+    323,
+    2968,
+    14976,
+    18225,
+    311,
+    7269,
+    2176,
+    13
+  ],
+  "timestamp": "2026-12-09 15:09:03"
+}
+[harness] saved -> bench_results/optimized/bs1.json

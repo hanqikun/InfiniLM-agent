@@ -14,9 +14,10 @@ def render(summary_path: str, out_path: str) -> str:
         f"# InfiniLM 自主优化实验报告（{s.get('run_id')}）",
         "",
         f"- 工作分支: `agent/auto`，最佳提交: `{s.get('best_commit')}`",
+        f"- 已接受配置: `{(' '.join(s.get('best_config') or [])) or '(无)'}`",
         f"- 迭代轮数: {len(s.get('rounds', []))}",
         "",
-        "## 1. 基线性能",
+        "## 1. 基线性能（原始配置）",
         "",
         "| 用例 | TTFT(ms) | TPOT(ms) | decode tok/s | 总吞吐 tok/s | 显存(MB) |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -27,7 +28,28 @@ def render(summary_path: str, out_path: str) -> str:
                      f"{f1(r.get('decode_tok_s'))} | {f1(r.get('total_tok_s'))} | "
                      f"{f1(r.get('gpu_peak_mb'))} |")
 
-    lines += ["", "## 2. 迭代过程", ""]
+    best = s.get("best") or {}
+    base = s.get("baseline") or {}
+    lines += ["", "## 2. 最佳配置性能", ""]
+    if best:
+        lines += [
+            "| 用例 | decode tok/s | 相对基线 | 显存(MB) | 相对基线 |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for tag, r in best.items():
+            b = base.get(tag) or {}
+            sp = "-"
+            if b.get("decode_tok_s") and r.get("decode_tok_s"):
+                sp = f"{r['decode_tok_s'] / b['decode_tok_s'] - 1:+.2%}"
+            mem = "-"
+            if b.get("gpu_peak_mb") and r.get("gpu_peak_mb"):
+                mem = f"{r['gpu_peak_mb'] / b['gpu_peak_mb'] - 1:+.2%}"
+            lines.append(f"| {tag} | {r.get('decode_tok_s', 0):.1f} | {sp} | "
+                         f"{r.get('gpu_peak_mb')} | {mem} |")
+    else:
+        lines.append("（无可用结果）")
+
+    lines += ["", "## 3. 迭代过程", ""]
     for rnd in s.get("rounds", []):
         lines.append(f"### Round {rnd['round']}")
         lines.append("")
@@ -43,10 +65,12 @@ def render(summary_path: str, out_path: str) -> str:
         lines.append("")
 
     lines += [
-        "## 3. 结论",
+        "## 4. 结论",
         "",
-        "优化成果已固定在 `agent/auto` 分支的提交中，逐条实验的补丁、"
-        "构建日志、基准 JSON 与 LLM 交互记录都在本 run 目录下，可完整复现。",
+        "接受标准：主用例 decode 吞吐提升 ≥3%、任一用例回退不超 2%、"
+        "显存不出现实质回退。被接受的优化以配置/提交形式沉淀，"
+        "逐条实验的补丁、构建日志、基准 JSON 与规划记录都在本 run 目录下，"
+        "可用 `agent/configs/*.json` 复现。",
     ]
     text = "\n".join(lines)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)

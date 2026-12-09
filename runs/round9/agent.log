@@ -1,0 +1,9 @@
+[15:05:53] run_id=round9 workdir=/data/work/InfiniLM-agent
+[15:05:53] 测量基线…
+[15:06:08] 正确性基线已记录
+[15:06:16] ===== Round 1 =====
+[15:06:16] [R1_cuda_graph_util] 低利用率场景启用 CUDA Graph 降低逐 step 调度开销 (config)
+[15:06:26] [R2_max_batch_up] 提高 max_batch_size 让调度器可聚合更多 decode 请求 (config)
+[15:06:45] ===== Round 2 =====
+[15:06:45] 无新假设，结束
+[15:06:45] 完成

@@ -38,6 +38,7 @@ class EvolutionLoop:
         self.llm = LLMClient(cfg.llm, trace_dir=os.path.join(self.run_dir, "llm"))
         self.planner = Planner(cfg, self.ws, self.llm, self.run_dir)
 
+        self.baseline: dict[str, dict] = {}
         self.best: dict[str, dict] = {}
         self.best_commit: str | None = None
         self.correct_ref: str | None = None
@@ -90,12 +91,21 @@ class EvolutionLoop:
 
         report = {
             "run_id": self.run_id,
-            "baseline": {k: _slim(v) for k, v in self.best.items()},
+            "baseline": {k: _slim(v) for k, v in self.baseline.items()},
+            "best": {k: _slim(v) for k, v in self.best.items()},
+            "best_config": self.accepted_extra,
             "best_commit": self.best_commit,
             "rounds": self.rounds,
             "config": self.cfg.to_dict(),
         }
         self._save("summary.json", json.dumps(report, ensure_ascii=False, indent=2))
+        self._save("best_config.json", json.dumps({
+            "extra_args": self.accepted_extra,
+            "commit": self.best_commit,
+            "cases": {k: {"decode_tok_s": v.get("decode_tok_s"),
+                          "gpu_peak_mb": v.get("gpu_peak_mb")}
+                      for k, v in self.best.items()},
+        }, ensure_ascii=False, indent=2))
         self._log("完成")
         return report
 
@@ -112,7 +122,9 @@ class EvolutionLoop:
         results = self.tools.bench_all("baseline")
         for r in results:
             if r.get("ok"):
-                self.best[r.get("case_tag") or r["tag"]] = r
+                key = r.get("case_tag") or r["tag"]
+                self.baseline[key] = r
+                self.best[key] = r
         self._save("bench_baseline.json",
                    json.dumps([_slim(r) for r in results], ensure_ascii=False, indent=2))
         # 正确性基线：后续每个补丁实验都与它逐 token 比对。

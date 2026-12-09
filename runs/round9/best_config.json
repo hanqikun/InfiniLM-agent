@@ -1,0 +1,20 @@
+{
+  "extra_args": [
+    "--enable-graph"
+  ],
+  "commit": "7cdecf9b95501c93f504ff2fe99bfdf5cb535fe9",
+  "cases": {
+    "bs1": {
+      "decode_tok_s": 478.38889649558604,
+      "gpu_peak_mb": 3304
+    },
+    "bs8": {
+      "decode_tok_s": 3000.8353791630066,
+      "gpu_peak_mb": 3590
+    },
+    "prefill": {
+      "decode_tok_s": 524.2138707154547,
+      "gpu_peak_mb": 3368
+    }
+  }
+}

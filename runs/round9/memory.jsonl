@@ -1,0 +1,2 @@
+{"exp_id": "R1_cuda_graph_util", "title": "低利用率场景启用 CUDA Graph 降低逐 step 调度开销", "kind": "config", "decision": "accept", "speedup": 0.3913, "reason": "主用例吞吐 +39.13%，最差用例 +39.13%，显存回退 +7.74%（+258MB）", "ts": "2026-12-09 15:06:26"}
+{"exp_id": "R2_max_batch_up", "title": "提高 max_batch_size 让调度器可聚合更多 decode 请求", "kind": "config", "decision": "reject", "speedup": -0.0163, "reason": "主用例吞吐 -1.63%，最差用例 -10.72%，显存回退 +12.65%（+418MB）", "ts": "2026-12-09 15:06:37"}

@@ -1,0 +1,616 @@
+{
+  "run_id": "round9",
+  "baseline": {
+    "bs1": {
+      "tag": "baseline_bs1",
+      "case_tag": "bs1",
+      "batch_size": 1,
+      "input_len": 128,
+      "output_len": 128,
+      "ttft_ms_mean": 3.5741974910100303,
+      "tpot_ms_mean": 2.9082181729043874,
+      "decode_tok_s": 343.85315700070646,
+      "total_tok_s": 338.86596692309496,
+      "wall_s_mean": 0.37477944791316986,
+      "gpu_peak_mb": 3268,
+      "gpu_util_mean": 23.2,
+      "correctness_probe": [
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13
+      ],
+      "config": {
+        "enable_graph": false,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16"
+      },
+      "ok": true
+    },
+    "bs8": {
+      "tag": "baseline_bs8",
+      "case_tag": "bs8",
+      "batch_size": 8,
+      "input_len": 128,
+      "output_len": 128,
+      "ttft_ms_mean": 9.678691625595093,
+      "tpot_ms_mean": 3.7150051728321185,
+      "decode_tok_s": 2153.4290338285678,
+      "total_tok_s": 2069.962791700513,
+      "wall_s_mean": 0.49083007872104645,
+      "gpu_peak_mb": 3332,
+      "gpu_util_mean": 23.142857142857142,
+      "correctness_probe": [
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13
+      ],
+      "config": {
+        "enable_graph": false,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16"
+      },
+      "ok": true
+    },
+    "prefill": {
+      "tag": "baseline_prefill",
+      "case_tag": "prefill",
+      "batch_size": 1,
+      "input_len": 1024,
+      "output_len": 64,
+      "ttft_ms_mean": 6.971518198649089,
+      "tpot_ms_mean": 3.012617586781739,
+      "decode_tok_s": 331.93725097657045,
+      "total_tok_s": 317.04536857670735,
+      "wall_s_mean": 0.1987097313006719,
+      "gpu_peak_mb": 3332,
+      "gpu_util_mean": 29.0,
+      "correctness_probe": [
+        6672,
+        1948,
+        39270,
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311
+      ],
+      "config": {
+        "enable_graph": false,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16"
+      },
+      "ok": true
+    }
+  },
+  "best": {
+    "bs1": {
+      "tag": "R1_cuda_graph_util_bs1",
+      "case_tag": "bs1",
+      "batch_size": 1,
+      "input_len": 128,
+      "output_len": 128,
+      "ttft_ms_mean": 3.4614900747934976,
+      "tpot_ms_mean": 2.090349519659528,
+      "decode_tok_s": 478.38889649558604,
+      "total_tok_s": 469.0619908301266,
+      "wall_s_mean": 0.2707531253496806,
+      "gpu_peak_mb": 3304,
+      "gpu_util_mean": 45.0,
+      "correctness_probe": [
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16"
+      },
+      "ok": true
+    },
+    "bs8": {
+      "tag": "R1_cuda_graph_util_bs8",
+      "case_tag": "bs8",
+      "batch_size": 8,
+      "input_len": 128,
+      "output_len": 128,
+      "ttft_ms_mean": 9.528279304504395,
+      "tpot_ms_mean": 2.665924314125942,
+      "decode_tok_s": 3000.8353791630066,
+      "total_tok_s": 2847.740811416679,
+      "wall_s_mean": 0.35677404205004376,
+      "gpu_peak_mb": 3590,
+      "gpu_util_mean": 28.8,
+      "correctness_probe": [
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16"
+      },
+      "ok": true
+    },
+    "prefill": {
+      "tag": "R1_cuda_graph_util_prefill",
+      "case_tag": "prefill",
+      "batch_size": 1,
+      "input_len": 1024,
+      "output_len": 64,
+      "ttft_ms_mean": 6.589720646540324,
+      "tpot_ms_mean": 1.907618351714321,
+      "decode_tok_s": 524.2138707154547,
+      "total_tok_s": 493.89379004333006,
+      "wall_s_mean": 0.1275577892859777,
+      "gpu_peak_mb": 3368,
+      "gpu_util_mean": 0.0,
+      "correctness_probe": [
+        6672,
+        1948,
+        39270,
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16"
+      },
+      "ok": true
+    }
+  },
+  "best_config": [
+    "--enable-graph"
+  ],
+  "best_commit": "7cdecf9b95501c93f504ff2fe99bfdf5cb535fe9",
+  "rounds": [
+    {
+      "round": 1,
+      "hypotheses": [
+        {
+          "hypothesis": {
+            "hid": "R1_cuda_graph_util",
+            "title": "低利用率场景启用 CUDA Graph 降低逐 step 调度开销",
+            "kind": "config",
+            "rationale": "诊断命中 low_gpu_util；通过参数注入验证假设",
+            "payload": {
+              "extra_args": [
+                "--enable-graph"
+              ],
+              "rule": "cuda_graph_util"
+            },
+            "expected": "TPOT 下降、GPU 利用率上升",
+            "risk": "low"
+          },
+          "decision": "accept",
+          "speedup": 0.3913,
+          "speedups": {
+            "bs1": 0.3913,
+            "bs8": 0.3935,
+            "prefill": 0.5793
+          },
+          "memory_regress": 0.0774,
+          "memory_delta_mb": 258,
+          "reason": "主用例吞吐 +39.13%，最差用例 +39.13%，显存回退 +7.74%（+258MB）",
+          "build": null,
+          "correct": null,
+          "files": null,
+          "results": [
+            {
+              "tag": "R1_cuda_graph_util_bs1",
+              "case_tag": "bs1",
+              "batch_size": 1,
+              "input_len": 128,
+              "output_len": 128,
+              "ttft_ms_mean": 3.4614900747934976,
+              "tpot_ms_mean": 2.090349519659528,
+              "decode_tok_s": 478.38889649558604,
+              "total_tok_s": 469.0619908301266,
+              "wall_s_mean": 0.2707531253496806,
+              "gpu_peak_mb": 3304,
+              "gpu_util_mean": 45.0,
+              "correctness_probe": [
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16"
+              },
+              "ok": true
+            },
+            {
+              "tag": "R1_cuda_graph_util_bs8",
+              "case_tag": "bs8",
+              "batch_size": 8,
+              "input_len": 128,
+              "output_len": 128,
+              "ttft_ms_mean": 9.528279304504395,
+              "tpot_ms_mean": 2.665924314125942,
+              "decode_tok_s": 3000.8353791630066,
+              "total_tok_s": 2847.740811416679,
+              "wall_s_mean": 0.35677404205004376,
+              "gpu_peak_mb": 3590,
+              "gpu_util_mean": 28.8,
+              "correctness_probe": [
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16"
+              },
+              "ok": true
+            },
+            {
+              "tag": "R1_cuda_graph_util_prefill",
+              "case_tag": "prefill",
+              "batch_size": 1,
+              "input_len": 1024,
+              "output_len": 64,
+              "ttft_ms_mean": 6.589720646540324,
+              "tpot_ms_mean": 1.907618351714321,
+              "decode_tok_s": 524.2138707154547,
+              "total_tok_s": 493.89379004333006,
+              "wall_s_mean": 0.1275577892859777,
+              "gpu_peak_mb": 3368,
+              "gpu_util_mean": 0.0,
+              "correctness_probe": [
+                6672,
+                1948,
+                39270,
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "hypothesis": {
+            "hid": "R2_max_batch_up",
+            "title": "提高 max_batch_size 让调度器可聚合更多 decode 请求",
+            "kind": "config",
+            "rationale": "诊断命中 low_gpu_util；通过参数注入验证假设",
+            "payload": {
+              "extra_args": [
+                "--max-batch-size",
+                "16"
+              ],
+              "rule": "max_batch_up"
+            },
+            "expected": "高并发 decode 吞吐提升",
+            "risk": "low"
+          },
+          "decision": "reject",
+          "speedup": -0.0163,
+          "speedups": {
+            "bs1": -0.0163,
+            "bs8": 0.0393,
+            "prefill": -0.1072
+          },
+          "memory_regress": 0.1265,
+          "memory_delta_mb": 418,
+          "reason": "主用例吞吐 -1.63%，最差用例 -10.72%，显存回退 +12.65%（+418MB）",
+          "build": null,
+          "correct": null,
+          "files": null,
+          "results": [
+            {
+              "tag": "R2_max_batch_up_bs1",
+              "case_tag": "bs1",
+              "batch_size": 1,
+              "input_len": 128,
+              "output_len": 128,
+              "ttft_ms_mean": 3.848940134048462,
+              "tpot_ms_mean": 2.1250017984645573,
+              "decode_tok_s": 470.58783701856663,
+              "total_tok_s": 458.11181016292625,
+              "wall_s_mean": 0.27722489833831787,
+              "gpu_peak_mb": 3722,
+              "gpu_util_mean": 36.25,
+              "correctness_probe": [
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16"
+              },
+              "ok": true
+            },
+            {
+              "tag": "R2_max_batch_up_bs8",
+              "case_tag": "bs8",
+              "batch_size": 8,
+              "input_len": 128,
+              "output_len": 128,
+              "ttft_ms_mean": 9.342079361279806,
+              "tpot_ms_mean": 2.5649959725032017,
+              "decode_tok_s": 3118.91327930341,
+              "total_tok_s": 2966.2405661993726,
+              "wall_s_mean": 0.3425211062033971,
+              "gpu_peak_mb": 3818,
+              "gpu_util_mean": 40.0,
+              "correctness_probe": [
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16"
+              },
+              "ok": true
+            },
+            {
+              "tag": "R2_max_batch_up_prefill",
+              "case_tag": "prefill",
+              "batch_size": 1,
+              "input_len": 1024,
+              "output_len": 64,
+              "ttft_ms_mean": 4.344503084818522,
+              "tpot_ms_mean": 2.136613956834904,
+              "decode_tok_s": 468.03026667548346,
+              "total_tok_s": 447.2003434715184,
+              "wall_s_mean": 0.14087645709514618,
+              "gpu_peak_mb": 3786,
+              "gpu_util_mean": 41.5,
+              "correctness_probe": [
+                6672,
+                1948,
+                39270,
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "config": {
+    "workdir": "/data/work/InfiniLM-agent",
+    "infini_root": "/data/infini",
+    "python": "python3",
+    "cuda_path": "/usr/local/cuda/bin",
+    "build": {
+      "script": "scripts/agent_build.sh",
+      "timeout_s": 3600,
+      "check_cmd": "cd {workdir} && INFINI_ROOT={infini_root} LD_LIBRARY_PATH={infini_root}/lib:$LD_LIBRARY_PATH python -c \"import infinilm; print('import-ok')\""
+    },
+    "bench": {
+      "model": "/data/models/Qwen2.5-0.5B-Instruct",
+      "device": "cuda",
+      "dtype": "bfloat16",
+      "cases": [
+        {
+          "batch_size": 1,
+          "input_len": 128,
+          "output_len": 128,
+          "tag": "bs1"
+        },
+        {
+          "batch_size": 8,
+          "input_len": 128,
+          "output_len": 128,
+          "tag": "bs8"
+        },
+        {
+          "batch_size": 1,
+          "input_len": 1024,
+          "output_len": 64,
+          "tag": "prefill"
+        }
+      ],
+      "repeat": 3,
+      "warmup": 1
+    },
+    "llm": {
+      "provider": "rule",
+      "base_url": "",
+      "api_key_env": "AGENT_LLM_API_KEY",
+      "model": "",
+      "temperature": 0.2,
+      "max_tokens": 4096,
+      "timeout_s": 120
+    },
+    "thresholds": {
+      "min_speedup": 0.03,
+      "correctness_prefix": 16,
+      "max_mem_regress": 0.05
+    },
+    "max_rounds": 4,
+    "time_budget_s": 7200,
+    "runs_dir": "runs"
+  }
+}

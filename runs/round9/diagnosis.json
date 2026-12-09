@@ -1,0 +1,42 @@
+{
+  "metrics": {
+    "bs1": {
+      "ttft_ms": 3.4614900747934976,
+      "tpot_ms": 2.090349519659528,
+      "decode_tok_s": 478.38889649558604,
+      "total_tok_s": 469.0619908301266,
+      "gpu_util": 45.0,
+      "gpu_mem_mb": 3304
+    },
+    "bs8": {
+      "ttft_ms": 9.528279304504395,
+      "tpot_ms": 2.665924314125942,
+      "decode_tok_s": 3000.8353791630066,
+      "total_tok_s": 2847.740811416679,
+      "gpu_util": 28.8,
+      "gpu_mem_mb": 3590
+    },
+    "prefill": {
+      "ttft_ms": 6.589720646540324,
+      "tpot_ms": 1.907618351714321,
+      "decode_tok_s": 524.2138707154547,
+      "total_tok_s": 493.89379004333006,
+      "gpu_util": 0.0,
+      "gpu_mem_mb": 3368
+    }
+  },
+  "bottlenecks": [
+    {
+      "id": "low_gpu_util",
+      "evidence": "平均 GPU 利用率 24.6%，SM 存在空闲，属于 latency-bound",
+      "share": 0.2,
+      "candidates": [
+        "cuda_graph",
+        "batch_scheduling",
+        "attention_backend"
+      ]
+    }
+  ],
+  "summary": "bs1: TPOT=2.09ms, decode=478.4 tok/s, total=469.1 tok/s; bs8: TPOT=2.67ms, decode=3000.8 tok/s, total=2847.7 tok/s; prefill: TPOT=1.91ms, decode=524.2 tok/s, total=493.9 tok/s | 首要瓶颈: low_gpu_util (平均 GPU 利用率 24.6%，SM 存在空闲，属于 latency-bound)",
+  "model_weights_gb": 0.988
+}

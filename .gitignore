@@ -42,4 +42,12 @@ __pycache__/
 !agent/patches/*.diff
 !bench/*.py
 !scripts/agent_build.sh
+!scripts/bench_compare.sh
 !runs/.gitkeep
+!bench_results/**/*.json
+!bench_results/**/*.md
+!bench_results/**/*.log
+!runs/**/*.json
+!runs/**/*.jsonl
+!runs/**/*.md
+!runs/**/*.log
