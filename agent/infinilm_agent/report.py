@@ -1,0 +1,55 @@
+"""实验报告生成：把 run 目录的产物整理成技术报告所需的证据链。"""
+
+from __future__ import annotations
+
+import json
+import os
+
+
+def render(summary_path: str, out_path: str) -> str:
+    with open(summary_path, "r", encoding="utf-8") as f:
+        s = json.load(f)
+
+    lines = [
+        f"# InfiniLM 自主优化实验报告（{s.get('run_id')}）",
+        "",
+        f"- 工作分支: `agent/auto`，最佳提交: `{s.get('best_commit')}`",
+        f"- 迭代轮数: {len(s.get('rounds', []))}",
+        "",
+        "## 1. 基线性能",
+        "",
+        "| 用例 | TTFT(ms) | TPOT(ms) | decode tok/s | 总吞吐 tok/s | 显存(MB) |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for tag, r in s.get("baseline", {}).items():
+        f1 = lambda v: "-" if v is None else f"{v:.2f}"
+        lines.append(f"| {tag} | {f1(r.get('ttft_ms_mean'))} | {f1(r.get('tpot_ms_mean'))} | "
+                     f"{f1(r.get('decode_tok_s'))} | {f1(r.get('total_tok_s'))} | "
+                     f"{f1(r.get('gpu_peak_mb'))} |")
+
+    lines += ["", "## 2. 迭代过程", ""]
+    for rnd in s.get("rounds", []):
+        lines.append(f"### Round {rnd['round']}")
+        lines.append("")
+        lines.append("| 实验 | 方案 | 类型 | 结论 | 主用例吞吐变化 | 说明 |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        for item in rnd.get("hypotheses", []):
+            h = item.get("hypothesis", {})
+            sp = item.get("speedup")
+            sp_s = "-" if sp is None else f"{sp:+.2%}"
+            lines.append(f"| {h.get('hid')} | {h.get('title')} | {h.get('kind')} | "
+                         f"{item.get('decision')} | {sp_s} | "
+                         f"{str(item.get('reason', ''))[:80]} |")
+        lines.append("")
+
+    lines += [
+        "## 3. 结论",
+        "",
+        "优化成果已固定在 `agent/auto` 分支的提交中，逐条实验的补丁、"
+        "构建日志、基准 JSON 与 LLM 交互记录都在本 run 目录下，可完整复现。",
+    ]
+    text = "\n".join(lines)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return text

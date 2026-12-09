@@ -34,3 +34,12 @@ __pycache__/
 *.http
 
 *.nsys-rep
+
+# 参赛 Agent 与基准工具（需要随仓库分发）
+!agent/**/*.json
+!agent/**/*.md
+!agent/**/*.py
+!agent/patches/*.diff
+!bench/*.py
+!scripts/agent_build.sh
+!runs/.gitkeep

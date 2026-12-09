@@ -1,0 +1,39 @@
+{
+  "workdir": "/data/work/InfiniLM-agent",
+  "infini_root": "/data/infini",
+  "python": "python3",
+  "cuda_path": "/usr/local/cuda/bin",
+  "max_rounds": 4,
+  "time_budget_s": 7200,
+  "runs_dir": "runs",
+  "build": {
+    "script": "scripts/agent_build.sh",
+    "timeout_s": 3600
+  },
+  "bench": {
+    "model": "/data/models/Qwen2.5-0.5B-Instruct",
+    "device": "nvidia",
+    "dtype": "bfloat16",
+    "cases": [
+      {"batch_size": 1, "input_len": 128, "output_len": 128, "tag": "bs1"},
+      {"batch_size": 8, "input_len": 128, "output_len": 128, "tag": "bs8"},
+      {"batch_size": 1, "input_len": 1024, "output_len": 64, "tag": "prefill"}
+    ],
+    "repeat": 3,
+    "warmup": 1
+  },
+  "llm": {
+    "provider": "rule",
+    "base_url": "",
+    "api_key_env": "AGENT_LLM_API_KEY",
+    "model": "",
+    "temperature": 0.2,
+    "max_tokens": 4096,
+    "timeout_s": 120
+  },
+  "thresholds": {
+    "min_speedup": 0.03,
+    "correctness_prefix": 16,
+    "max_mem_regress": 0.05
+  }
+}
