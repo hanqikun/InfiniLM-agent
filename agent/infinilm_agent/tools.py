@@ -43,15 +43,19 @@ class ToolBox:
         )
         check = self.cfg.build.check_cmd.format(
             workdir=self.cfg.workdir, infini_root=self.cfg.infini_root)
-        rc = self.sh.run(check, timeout=180)
-        errors = _extract_errors(r.out + "\n" + r.err)
+        # import 校验的输出单独落盘（构建日志里没有它），便于排查构建成功但
+        # 运行时 import 失败的情况（xmake install 产物位置 / 符号缺失等）。
+        rc = self.sh.run(check, timeout=180, log_path=self.logs("build_check.log"))
+        errors = _extract_errors(r.out + "\n" + r.err + "\n" + rc.out + "\n" + rc.err)
         return {
             "ok": r.ok and rc.ok,
             "rc": r.rc,
             "import_ok": rc.ok,
+            "import_rc": rc.rc,
             "duration_s": round(r.duration_s, 1),
             "errors": errors,
             "tail": r.tail(20),
+            "import_tail": rc.tail(25),
         }
 
     # ---------------- 基准 ----------------

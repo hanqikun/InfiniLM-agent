@@ -32,9 +32,13 @@ class BuildConfig:
     script: str = "scripts/agent_build.sh"
     timeout_s: int = 3600
     # 构建产物校验：python -c "import infinilm"
+    # infinilm 不是 pip 安装的（包在 <workdir>/python 下），bench/correctness
+    # 靠 sys.path.insert("../python") 找到它；这里必须显式把 <workdir>/python
+    # 放进 PYTHONPATH，否则 import 校验必报 ModuleNotFoundError（P7 曾踩坑）。
     check_cmd: str = (
         'cd {workdir} && INFINI_ROOT={infini_root} '
         'LD_LIBRARY_PATH={infini_root}/lib:$LD_LIBRARY_PATH '
+        'PYTHONPATH={workdir}/python:$PYTHONPATH '
         'python -c "import infinilm; print(\'import-ok\')"'
     )
 
