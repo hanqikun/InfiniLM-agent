@@ -128,7 +128,12 @@ target("_infinilm")
         add_packages("pybind11")
     end
     set_default(false)
-    add_rules("python.module", {soabi = true})
+    if xmake.version() < "3.0" then
+        -- 兼容 xmake 2.9.x（Debian/Ubuntu 发行版包缺少 python.module 规则）
+        add_rules("python.library", {soabi = true})
+    else
+        add_rules("python.module", {soabi = true})
+    end
     set_languages("cxx17")
     set_kind("shared")
 
