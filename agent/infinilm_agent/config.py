@@ -42,7 +42,7 @@ class BuildConfig:
 @dataclass
 class BenchConfig:
     model: str = "/data/models/Qwen2.5-0.5B-Instruct"
-    device: str = "nvidia"
+    device: str = "cuda"
     dtype: str = "bfloat16"
     # 评测矩阵：decode 主导 + prefill 主导各一组
     cases: list[dict[str, Any]] = field(

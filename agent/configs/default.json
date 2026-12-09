@@ -12,7 +12,7 @@
   },
   "bench": {
     "model": "/data/models/Qwen2.5-0.5B-Instruct",
-    "device": "nvidia",
+    "device": "cuda",
     "dtype": "bfloat16",
     "cases": [
       {"batch_size": 1, "input_len": 128, "output_len": 128, "tag": "bs1"},

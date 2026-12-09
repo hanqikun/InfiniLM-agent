@@ -19,7 +19,7 @@ _DEVICE_BW_GBPS = 1008.0
 
 
 def _case_map(results: list[dict]) -> dict:
-    return {r["tag"]: r for r in results if r.get("ok", True)}
+    return {(r.get("case_tag") or r["tag"]): r for r in results if r.get("ok", True)}
 
 
 def load_model_bytes(model_dir: str) -> float | None:

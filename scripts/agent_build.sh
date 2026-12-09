@@ -16,8 +16,10 @@ export PYBIND11_INCLUDE="${PYBIND11_INCLUDE:-$(python3 -c 'import pybind11;print
 export PYTHON_INCLUDE_DIR="${PYTHON_INCLUDE_DIR:-$(python3 -c 'import sysconfig;print(sysconfig.get_paths()["include"])')}"
 
 JOBS="${JOBS:-16}"
+# 与 InfiniOps / PyTorch（NGC 镜像）保持一致的 C++ ABI，默认 ABI=1。
+CXX11_ABI="${CXX11_ABI:-1}"
 
-xmake f -y -m release --cxx11-abi=0
+xmake f -y -m release --cxx11-abi="${CXX11_ABI}"
 
 xmake build -j "${JOBS}" infinilm_runtime
 xmake build -j "${JOBS}" _infinilm

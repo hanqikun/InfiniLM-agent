@@ -38,10 +38,10 @@ class GpuSampler(threading.Thread):
         self.interval = interval
         self.peak_mb = 0
         self.util = []
-        self._stop = threading.Event()
+        self._stop_evt = threading.Event()
 
     def run(self):
-        while not self._stop.is_set():
+        while not self._stop_evt.is_set():
             try:
                 out = subprocess.check_output(
                     [
@@ -56,10 +56,10 @@ class GpuSampler(threading.Thread):
                 self.util.append(util)
             except Exception:
                 pass
-            self._stop.wait(self.interval)
+            self._stop_evt.wait(self.interval)
 
     def stop(self):
-        self._stop.set()
+        self._stop_evt.set()
         self.join(timeout=3)
 
 
@@ -138,7 +138,7 @@ def run_once(llm, prompt_ids, batch_size, output_len, temperature, top_k, top_p)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
-    ap.add_argument("--device", default="nvidia")
+    ap.add_argument("--device", default="cuda")
     ap.add_argument("--dtype", default="bfloat16")
     ap.add_argument("--batch-size", type=int, default=1)
     ap.add_argument("--input-len", type=int, default=512)

@@ -56,7 +56,8 @@ class ToolBox:
 
     # ---------------- 基准 ----------------
     def bench(self, tag: str, case: dict, extra: list[str] | None = None) -> dict:
-        out = os.path.join(self.run_dir, "bench", f"{tag}_{case['tag']}.json")
+        full_tag = f"{tag}_{case['tag']}"
+        out = os.path.join(self.run_dir, "bench", f"{full_tag}.json")
         args = [
             self.cfg.python, "bench/harness.py",
             "--model", self.cfg.bench.model,
@@ -67,17 +68,21 @@ class ToolBox:
             "--output-len", str(case["output_len"]),
             "--repeat", str(self.cfg.bench.repeat),
             "--warmup", str(self.cfg.bench.warmup),
-            "--tag", tag,
+            "--tag", full_tag,
             "--out", out,
             *(extra or []),
         ]
         r = self.sh.run(args, timeout=1800,
-                        log_path=self.logs(f"bench_{tag}_{case['tag']}.log"))
+                        log_path=self.logs(f"bench_{full_tag}.log"))
         if not r.ok or not os.path.isfile(out):
-            return {"tag": tag, "case": case, "ok": False,
+            return {"tag": full_tag, "case": case["tag"], "ok": False,
                     "error": r.tail(20)}
         with open(out, "r", encoding="utf-8") as f:
             data = json.load(f)
+        # harness 的 tag 参数只写进 JSON，这里强制用「实验_用例」保证唯一
+        data["tag"] = full_tag
+        data["case"] = case["tag"]
+        data["case_tag"] = case["tag"]
         data["ok"] = True
         return data
 
@@ -145,8 +150,13 @@ class ToolBox:
         return self._cache[exe]
 
     # ---------------- 正确性 ----------------
-    def correctness(self, tag: str) -> dict:
-        """贪心解码固定输出，与基线做前缀一致性比对。"""
+    def correctness(self, tag: str, reference: str | None = None) -> dict:
+        """贪心解码固定提示词；给出 reference 时逐 token 与基线比对。
+
+        判定口径：每条用例取公共前缀长度 / 较短输出长度，要求最差用例
+        >= 0.5 且均值 >= 0.9（bf16 数值微扰可能改变个别 argmax，但不允许
+        输出整体跑偏）。
+        """
         out = os.path.join(self.run_dir, "correct", f"{tag}.json")
         r = self.sh.run(
             [self.cfg.python, "bench/correctness.py",
@@ -156,7 +166,28 @@ class ToolBox:
         if not r.ok or not os.path.isfile(out):
             return {"ok": False, "error": r.tail(20)}
         with open(out, "r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        if reference and os.path.isfile(reference):
+            with open(reference, "r", encoding="utf-8") as f:
+                ref = json.load(f)
+            ratios = []
+            for cur, base in zip(data.get("cases", []), ref.get("cases", [])):
+                cur_ids, base_ids = cur.get("token_ids", []), base.get("token_ids", [])
+                common = 0
+                for a, b in zip(cur_ids, base_ids):
+                    if a != b:
+                        break
+                    common += 1
+                ratios.append(common / max(1, min(len(cur_ids), len(base_ids))))
+            if ratios:
+                data["reference_match"] = [round(x, 3) for x in ratios]
+                data["ok"] = min(ratios) >= 0.5 and statistics.fmean(ratios) >= 0.9
+            else:
+                data["ok"] = False
+                data["error"] = "正确性输出为空"
+        else:
+            data["ok"] = True
+        return data
 
 
 def _num(s: str):

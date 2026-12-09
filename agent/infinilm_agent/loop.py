@@ -40,6 +40,8 @@ class EvolutionLoop:
 
         self.best: dict[str, dict] = {}
         self.best_commit: str | None = None
+        self.correct_ref: str | None = None
+        self.accepted_extra: list[str] = []
         self.tried: set[str] = set()
         self.rounds: list[dict] = []
 
@@ -110,13 +112,40 @@ class EvolutionLoop:
         results = self.tools.bench_all("baseline")
         for r in results:
             if r.get("ok"):
-                self.best[r["tag"]] = r
+                self.best[r.get("case_tag") or r["tag"]] = r
         self._save("bench_baseline.json",
                    json.dumps([_slim(r) for r in results], ensure_ascii=False, indent=2))
+        # 正确性基线：后续每个补丁实验都与它逐 token 比对。
+        self.correct_ref = os.path.join(self.run_dir, "correct", "baseline.json")
+        base_correct = self.tools.correctness("baseline")
+        if base_correct.get("ok"):
+            self._log("正确性基线已记录")
+        else:
+            self._log(f"正确性基线记录失败: {base_correct.get('error')}")
+            self.correct_ref = None
         return results
 
     def _measure(self, tag: str, extra: list[str] | None = None) -> list[dict]:
-        return self.tools.bench_all(tag, extra)
+        return self.tools.bench_all(tag, self.accepted_extra + (extra or []))
+
+    def _merge_extra(self, extra: list[str]) -> None:
+        """把已接受的配置项累积下来，后续实验都基于当前最优配置。"""
+        def pairs(items: list[str]) -> list[tuple[str, list[str]]]:
+            out, i = [], 0
+            while i < len(items):
+                flag, vals, j = items[i], [], i + 1
+                while j < len(items) and not items[j].startswith("--"):
+                    vals.append(items[j])
+                    j += 1
+                out.append((flag, vals))
+                i = j
+            return out
+
+        incoming = pairs(extra)
+        flags = {f for f, _ in incoming}
+        merged = [(f, v) for f, v in pairs(self.accepted_extra) if f not in flags]
+        merged.extend(incoming)
+        self.accepted_extra = [x for f, v in merged for x in [f, *v]]
 
     def _as_results(self) -> list[dict]:
         return list(self.best.values())
@@ -165,7 +194,7 @@ class EvolutionLoop:
             return {"decision": "reject", "reason": "构建失败",
                     "build": build, "files": changed}
 
-        correct = self.tools.correctness(h.hid)
+        correct = self.tools.correctness(h.hid, reference=self.correct_ref)
         if not correct.get("ok", True):
             self.ws.git("reset", "--hard", base)
             return {"decision": "reject", "reason": f"正确性失败: {correct.get('error')}",
@@ -187,44 +216,57 @@ class EvolutionLoop:
                     "results": [_slim(r) for r in results]}
         speedups = {}
         for r in ok_results:
-            base = self.best.get(r["tag"])
+            key = r.get("case_tag") or r["tag"]
+            base = self.best.get(key)
             if not base or not base.get("decode_tok_s") or not r.get("decode_tok_s"):
                 continue
-            speedups[r["tag"]] = r["decode_tok_s"] / base["decode_tok_s"]
+            speedups[key] = r["decode_tok_s"] / base["decode_tok_s"]
         if not speedups:
             return {"decision": "reject", "reason": "指标缺失，无法比较",
                     "results": [_slim(r) for r in results]}
         primary = speedups.get(self.cfg.bench.cases[0]["tag"],
                                sum(speedups.values()) / len(speedups))
         worst = min(speedups.values())
+        primary_gain = primary - 1.0
+        worst_gain = worst - 1.0
         mem_regress = 0.0
+        mem_delta_mb = 0.0
         for r in ok_results:
-            base = self.best.get(r["tag"])
+            base = self.best.get(r.get("case_tag") or r["tag"])
             if base and base.get("gpu_peak_mb") and r.get("gpu_peak_mb"):
                 mem_regress = max(mem_regress,
                                   r["gpu_peak_mb"] / base["gpu_peak_mb"] - 1)
-        accept = (primary >= self.cfg.thresholds.min_speedup
-                  and worst >= -0.02
-                  and mem_regress <= self.cfg.thresholds.max_mem_regress)
+                mem_delta_mb = max(mem_delta_mb,
+                                   r["gpu_peak_mb"] - base["gpu_peak_mb"])
+        # 显存：比例回退超过阈值且绝对增量超过 512MB 才拒绝（CUDA Graph
+        # 需要预留固定内存池，几十 MB 级增长不应否定吞吐收益）。
+        mem_ok = (mem_regress <= self.cfg.thresholds.max_mem_regress
+                  or mem_delta_mb <= 512)
+        accept = (primary_gain >= self.cfg.thresholds.min_speedup
+                  and worst_gain >= -0.02
+                  and mem_ok)
         outcome = {
             "decision": "accept" if accept else "reject",
-            "speedup": round(primary - 1.0, 4),
+            "speedup": round(primary_gain, 4),
             "speedups": {k: round(v - 1, 4) for k, v in speedups.items()},
             "memory_regress": round(mem_regress, 4),
-            "reason": (f"主用例吞吐 {primary:+.2%}，最差用例 {worst:+.2%}，"
-                       f"显存回退 {mem_regress:+.2%}"),
+            "memory_delta_mb": round(mem_delta_mb, 1),
+            "reason": (f"主用例吞吐 {primary_gain:+.2%}，最差用例 {worst_gain:+.2%}，"
+                       f"显存回退 {mem_regress:+.2%}（{mem_delta_mb:+.0f}MB）"),
             "build": build,
             "correct": correct,
             "files": changed,
             "results": [_slim(r) for r in results],
         }
         if accept:
+            if h.kind == "config":
+                self._merge_extra(h.payload.get("extra_args") or [])
             if base_commit:
                 msg = f"{h.title} ({h.hid})"
                 self.best_commit = self.ws.commit_experiment(
                     h.hid, msg, allow_empty=False)
             for r in ok_results:
-                self.best[r["tag"]] = r
+                self.best[r.get("case_tag") or r["tag"]] = r
             self._save(f"bench_{h.hid}.json",
                        json.dumps([_slim(r) for r in ok_results],
                                   ensure_ascii=False, indent=2))
@@ -251,7 +293,7 @@ class EvolutionLoop:
 
 
 def _slim(r: dict) -> dict:
-    keys = ("tag", "batch_size", "input_len", "output_len", "ttft_ms_mean",
+    keys = ("tag", "case_tag", "batch_size", "input_len", "output_len", "ttft_ms_mean",
             "tpot_ms_mean", "decode_tok_s", "total_tok_s", "wall_s_mean",
             "gpu_peak_mb", "gpu_util_mean", "correctness_probe", "config", "ok")
     return {k: r.get(k) for k in keys if k in r}

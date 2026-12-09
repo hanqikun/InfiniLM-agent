@@ -51,7 +51,7 @@ def greedy(llm, tokenizer, prompt, max_tokens=32):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
-    ap.add_argument("--device", default="nvidia")
+    ap.add_argument("--device", default="cuda")
     ap.add_argument("--dtype", default="bfloat16")
     ap.add_argument("--max-tokens", type=int, default=32)
     ap.add_argument("--out", default=None)
@@ -63,7 +63,7 @@ def main():
         model_path=args.model, device=args.device, dtype=args.dtype,
         tensor_parallel_size=1, cache_type="paged", max_batch_size=4,
         max_tokens=args.max_tokens, num_blocks=512, block_size=256,
-        temperature=0.0, top_p=1.0, top_k=1,
+        temperature=0.0, top_p=1.0, top_k=1, attn_backend="paged-attn",
     )
     cases = []
     for p in PROMPTS:

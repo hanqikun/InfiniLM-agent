@@ -51,11 +51,11 @@ CONFIG_RULES = [
         "risk": "low",
     },
     {
-        "id": "block_size_32",
+        "id": "cuda_graph_util",
         "when": {"bottleneck": "low_gpu_util"},
-        "extra": ["--block-size", "32"],
-        "title": "缩小 KV block size 提升分页命中与并发粒度",
-        "expected": "显存占用下降，小 batch 吞吐提升",
+        "extra": ["--enable-graph"],
+        "title": "低利用率场景启用 CUDA Graph 降低逐 step 调度开销",
+        "expected": "TPOT 下降、GPU 利用率上升",
         "risk": "low",
     },
     {
