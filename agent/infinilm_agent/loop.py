@@ -76,10 +76,22 @@ class EvolutionLoop:
                     self._safe_return()
                 round_log["hypotheses"].append({"hypothesis": h.to_dict(), **outcome})
                 self.tried.add(h.payload.get("rule") or h.payload.get("name") or h.hid)
+                # 记录主用例基线→优化的 slow-fast 指标对（AccelOpt 思想）
+                primary = self.cfg.bench.cases[0]["tag"]
+                before = self.baseline.get(primary, {}).get("decode_tok_s")
+                after = None
+                for r in outcome.get("results", []):
+                    if (r.get("case_tag") or r.get("tag")) == primary:
+                        after = r.get("decode_tok_s")
+                        break
                 self.memory.add({
                     "exp_id": h.hid, "title": h.title, "kind": h.kind,
                     "decision": outcome.get("decision"),
                     "speedup": outcome.get("speedup"),
+                    "speedups": outcome.get("speedups"),
+                    "memory_delta_mb": outcome.get("memory_delta_mb"),
+                    "best_decode_before": before,
+                    "best_decode_after": after,
                     "reason": outcome.get("reason", "")[:400],
                 })
                 self._save(f"round{rnd}_{h.hid}.json",

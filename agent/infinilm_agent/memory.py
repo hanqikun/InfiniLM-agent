@@ -32,15 +32,27 @@ class Memory:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     def summary(self, limit: int = 8) -> str:
-        """给 LLM 的精简历史：已尝试方案、结果、失败原因。"""
+        """给 LLM 的精简历史：已尝试方案、结果、失败原因。
+
+        对齐 AccelOpt（Stanford PPL, MLSys 2026）的「slow-fast pair」思想：
+        对已接受的实验，输出基线→优化的指标对，帮助下一轮复用成功经验。
+        """
         lines = []
         for r in self.records[-limit:]:
+            decision = r.get("decision", "?")
             speed = r.get("speedup")
             speed_s = f"{speed:+.1%}" if isinstance(speed, float) else "n/a"
+            pair = ""
+            if decision == "accept":
+                before = r.get("best_decode_before")
+                after = r.get("best_decode_after")
+                if before and after:
+                    pair = f" | slow→fast: {before:.0f}→{after:.0f} tok/s"
+            mem = r.get("memory_delta_mb")
+            mem_s = f" | memΔ={mem:+.0f}MB" if isinstance(mem, (int, float)) else ""
             lines.append(
-                f"- {r.get('exp_id')}: {r.get('title', '')} -> "
-                f"decision={r.get('decision', '?')} speedup={speed_s} "
-                f"reason={r.get('reason', '')[:120]}"
+                f"- [{decision}] {r.get('exp_id')}: {r.get('title', '')} -> "
+                f"speedup={speed_s}{pair}{mem_s} | reason={r.get('reason', '')[:120]}"
             )
         return "\n".join(lines) if lines else "(无历史实验)"
 

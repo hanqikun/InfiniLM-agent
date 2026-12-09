@@ -1,0 +1,18 @@
+diff --git a/csrc/layers/quantization/w4_marlin_adapter.cpp b/csrc/layers/quantization/w4_marlin_adapter.cpp
+index 816bde3..2feea0d 100644
+--- a/csrc/layers/quantization/w4_marlin_adapter.cpp
++++ b/csrc/layers/quantization/w4_marlin_adapter.cpp
+@@ -111,8 +111,11 @@ w4_detail::Metadata w4_detail::validate_metadata(Runtime &runtime, const ParamsM
+     const bool desc = scheme == 1 && group != -1 && config.value("desc_act", false);
+     if (scheme == 1) {
+         require(config.value("sym", true), "asymmetric GPTQ is unsupported by U4B8");
+-        require(config.contains("checkpoint_format") && config.at("checkpoint_format") == "gptq",
+-                "explicit historical GPTQ z+1 format is required");
++        // 标准 ModelScope/HuggingFace GPTQ 模型不写 vLLM 专用的 checkpoint_format 字段；
++        // quant_method 已判定为 gptq，缺省时按 gptq 处理，做到开箱即用。
++        const bool gptq_format_ok = !config.contains("checkpoint_format") ||
++                                    config.at("checkpoint_format") == "gptq";
++        require(gptq_format_ok, "explicit historical GPTQ z+1 format is required");
+         const auto ids = raw.at("g_idx");
+         require(ids && ids->dtype() == DataType::kInt32 && ids->shape() == infinilm::runtime::Shape{k} && ids->device() == runtime.device(), "GPTQ g_idx must be a local int32 K vector on Runtime device");
+     }

@@ -52,7 +52,7 @@ def diagnose(baseline: list[dict], profile: dict | None,
     # 1) decode 是否显著高于 memory-bound 下限 → launch/框架开销主导
     weights = load_model_bytes(model_dir) if model_dir else None
     if weights and cases:
-        floor_ms = weights / (_DEVICE_BW_GBPS * 1e6) * 1000
+        floor_ms = weights / (_DEVICE_BW_GBPS * 1e9) * 1000
         for tag, r in cases.items():
             tpot = r.get("tpot_ms_mean")
             if not tpot:
@@ -93,7 +93,30 @@ def diagnose(baseline: list[dict], profile: dict | None,
                     "candidates": ["attention_backend", "chunked_prefill", "kernel_fusion"],
                 })
 
-    # 4) kernel 级热点（nsys）
+    # 4) 量化收益机会（AWQ/Marlin, MLSys 2024）：TPOT 仍显著高于权重带宽下限
+    if weights and cases:
+        floor_ms = weights / (_DEVICE_BW_GBPS * 1e9) * 1000
+        q_ev = []
+        for tag, r in cases.items():
+            tpot = r.get("tpot_ms_mean")
+            if not tpot:
+                continue
+            ratio = tpot / floor_ms
+            if ratio > 1.5:
+                q_ev.append(
+                    f"{tag}: TPOT={tpot:.2f}ms / 权重带宽下限≈{floor_ms:.2f}ms "
+                    f"({ratio:.1f}x)")
+        if q_ev:
+            bottlenecks.append({
+                "id": "quant_opportunity",
+                "evidence": ("decode 仍受权重读取影响（" + "; ".join(q_ev) +
+                             "）；W4 权重量化（Marlin kernel）把权重读取量降至约 1/4，"
+                             "对长上下文/带宽受限场景收益明显，小 batch 小模型需实测验证"),
+                "share": 0.15,
+                "candidates": ["w4_gptq", "kv_cache_int8"],
+            })
+
+    # 5) kernel 级热点（nsys）
     kernels = (profile or {}).get("kernels") or []
     if kernels:
         groups = {"gemm": 0.0, "attention": 0.0, "norm": 0.0, "rope": 0.0,

@@ -153,6 +153,17 @@ def main():
     ap.add_argument("--max-batch-size", type=int, default=0)
     ap.add_argument("--enable-graph", action="store_true")
     ap.add_argument("--attn", default="paged-attn")
+    ap.add_argument("--pre-transpose", action="store_true",
+                    help="packed GEMM 权重预转置")
+    ap.add_argument("--disable-prefix-caching", action="store_true",
+                    help="关闭 prefix caching（默认开启）")
+    ap.add_argument("--chunked-prefill-size", type=int, default=0,
+                    help=">0 时启用 chunked prefill，单块 token 数")
+    ap.add_argument("--enable-mixed-batching", action="store_true",
+                    help="prefill/decode 混合调度（需 paged）")
+    ap.add_argument("--draft-model-path", default=None,
+                    help="Eagle draft 模型路径，启用投机解码")
+    ap.add_argument("--num-draft-tokens", type=int, default=4)
     ap.add_argument("--tag", default="baseline")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -177,6 +188,12 @@ def main():
         top_k=args.top_k,
         enable_graph=args.enable_graph,
         attn_backend=args.attn,
+        pre_transpose=args.pre_transpose,
+        enable_prefix_caching=not args.disable_prefix_caching,
+        chunked_prefill_size=args.chunked_prefill_size,
+        enable_mixed_batching=args.enable_mixed_batching,
+        draft_model_path=args.draft_model_path,
+        num_draft_tokens=args.num_draft_tokens,
     )
 
     for _ in range(args.warmup):
@@ -213,6 +230,12 @@ def main():
             "num_blocks": args.num_blocks,
             "block_size": args.block_size,
             "dtype": args.dtype,
+            "pre_transpose": args.pre_transpose,
+            "prefix_caching": not args.disable_prefix_caching,
+            "chunked_prefill_size": args.chunked_prefill_size,
+            "mixed_batching": args.enable_mixed_batching,
+            "draft_model": bool(args.draft_model_path),
+            "num_draft_tokens": args.num_draft_tokens,
         },
         "ttft_ms_mean": statistics.fmean(ttfts),
         "tpot_ms_mean": statistics.fmean(dec) if dec else None,

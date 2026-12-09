@@ -54,6 +54,8 @@ class BenchConfig:
     )
     repeat: int = 3
     warmup: int = 1
+    # W4 量化模型路径：w4_gptq 规则会把 --model 指向它；为空则跳过量化实验
+    quant_model: str = "/data/models/Qwen2.5-0.5B-Instruct-GPTQ-Int4"
 
 
 @dataclass
@@ -95,6 +97,7 @@ class AgentConfig:
             "AGENT_LLM_PROVIDER": ("llm", "provider"),
             "AGENT_LLM_BASE_URL": ("llm", "base_url"),
             "AGENT_LLM_MODEL": ("llm", "model"),
+            "AGENT_QUANT_MODEL": ("bench", "quant_model"),
             "AGENT_MAX_ROUNDS": (None, "max_rounds"),
         }
         for env, (sec, key) in env_map.items():

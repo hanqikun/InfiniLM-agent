@@ -1,1 +1,9 @@
-{}
+{
+  "w4_gptq_default_format": {
+    "file": "w4_gptq_default_format.diff",
+    "title": "放宽 W4 GPTQ 加载校验：缺省 checkpoint_format 时按 gptq 处理，兼容标准 ModelScope/HuggingFace GPTQ 模型",
+    "rationale": "标准 GPTQ 模型不写 vLLM 专用的 checkpoint_format 字段，导致开箱加载失败（抛 invalid_argument）。quant_method 已判定为 gptq，缺省即按 gptq 解释。这是一个真实的鲁棒性/兼容性修复：不改变数值与性能，仅放宽加载门槛，让 W4 Marlin 路径对主流量化仓库可用。",
+    "expected": "标准 GPTQ 模型无需改 config 即可加载；数值与性能中性（仅放宽加载校验），正确性探针通过",
+    "risk": "low"
+  }
+}

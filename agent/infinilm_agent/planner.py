@@ -32,7 +32,8 @@ class Hypothesis:
 
 
 # ---------------- 知识库 ----------------
-# 每条规则：诊断信号 -> 一个可验证的假设
+# 每条规则：诊断信号 -> 一个可验证的假设。rationale 引用相关顶会/系统工作，
+# 让 Agent 的每次决策都有据可查（对齐「研究驱动的自主优化」定位）。
 CONFIG_RULES = [
     {
         "id": "cuda_graph",
@@ -41,6 +42,8 @@ CONFIG_RULES = [
         "title": "decode 阶段启用 CUDA Graph 消除 kernel launch 开销",
         "expected": "TPOT 明显下降（launch-bound 场景常见 20%~40%）",
         "risk": "low",
+        "rationale": "CUDA Graph 把重复的 decode kernel 序列捕获为可重放图，消除 host 端 "
+                     "launch/调度固定开销；小 batch latency-bound 场景收益最大。",
     },
     {
         "id": "flash_attn",
@@ -49,6 +52,8 @@ CONFIG_RULES = [
         "title": "prefill 切换到 flash-attn 后端",
         "expected": "长输入 TTFT 下降",
         "risk": "low",
+        "rationale": "FlashAttention（Dao et al., NeurIPS 2022）通过分块与 O(N) 显存降低 "
+                     "prefill 注意力的 HBM 读写量。",
     },
     {
         "id": "cuda_graph_util",
@@ -57,6 +62,8 @@ CONFIG_RULES = [
         "title": "低利用率场景启用 CUDA Graph 降低逐 step 调度开销",
         "expected": "TPOT 下降、GPU 利用率上升",
         "risk": "low",
+        "rationale": "低 GPU 利用率常源于每 step 固定开销占比过高，CUDA Graph 缩短单 step "
+                     "墙钟从而提升 SM 占用。",
     },
     {
         "id": "max_batch_up",
@@ -65,6 +72,61 @@ CONFIG_RULES = [
         "title": "提高 max_batch_size 让调度器可聚合更多 decode 请求",
         "expected": "高并发 decode 吞吐提升",
         "risk": "low",
+        "rationale": "连续批处理（continuous batching, vLLM, OSDI 2024）聚合更多请求以摊薄 "
+                     "固定开销；低并发单请求下收益有限。",
+    },
+    # ---- 「冲顶尖」新增：暴露引擎已内置但未被利用的能力 ----
+    {
+        "id": "w4_gptq",
+        "when": {"bottleneck": "quant_opportunity"},
+        "extra": [],
+        "inject_model": "quant_model",   # 把 --model 指向 cfg.bench.quant_model
+        "title": "加载 W4 GPTQ 量化权重（Marlin kernel）降低权重读取带宽",
+        "expected": "长上下文/带宽受限时 decode 吞吐提升、显存下降；小 batch 小模型可能负收益（需实测）",
+        "risk": "medium",
+        "rationale": "AWQ（MLSys 2024 Best Paper）+ Marlin（Frantar & Alistarh, 2024）W4A16："
+                     "权重体积降至约 1/4，decode 阶段权重读取量同比下降；InfiniLM 已内置 "
+                     "W4MarlinGemm 算子。对 0.5B/4090 小 batch 可能因 kernel 固定开销占比上升而变慢，"
+                     "由实测判定——这正是 Agent 自主验证的价值。",
+    },
+    {
+        "id": "pre_transpose",
+        "when": {"bottleneck": "kernel_hotspot"},
+        "extra": ["--pre-transpose"],
+        "title": "packed GEMM 权重预转置（pre_transpose）",
+        "expected": "GEMM 密集时吞吐提升；小模型可能因额外显存与转置开销负收益",
+        "risk": "medium",
+        "rationale": "权重预转置匹配 packed GEMM 的内存访问模式，减少运行时转置；仅当 GEMM 是热点时有益。",
+    },
+    {
+        "id": "chunked_prefill",
+        "when": {"bottleneck": "prefill_slow"},
+        "extra": ["--chunked-prefill-size", "256"],
+        "title": "启用 chunked prefill（块大小 256 = block_size）",
+        "expected": "长 prompt 下 TTFT 下降、prefill/decode 调度更平滑",
+        "risk": "low",
+        "rationale": "Chunked Prefill（vLLM）把长 prefill 切成块与 decode 交替调度，降低长请求的 "
+                     "首 token 延迟与调度抖动。块大小须 ≥ block_size（这里取 256）。",
+    },
+    {
+        "id": "mixed_batching",
+        "when": {"bottleneck": "low_gpu_util"},
+        "extra": ["--enable-mixed-batching"],
+        "title": "启用 prefill/decode 混合调度（mixed batching）",
+        "expected": "高并发下 GPU 利用率与吞吐提升；低并发近似中性",
+        "risk": "low",
+        "rationale": "混合调度让 prefill 与 decode 共享同一 batch 填满 GPU（需 paged attention 支持）；"
+                     "低并发单请求下收益不明显。",
+    },
+    {
+        "id": "prefix_cache_off",
+        "when": {"bottleneck": "decode_overhead"},
+        "extra": ["--disable-prefix-caching"],
+        "title": "关闭 prefix caching 以排除其对短请求的开销",
+        "expected": "短请求、无共享前缀时 TPOT 可能略降；长请求/共享前缀则会变慢",
+        "risk": "low",
+        "rationale": "Prefix Caching / RadixAttention（SGLang 系列）复用 KV 前缀；当请求间无共享前缀时，"
+                     "缓存维护本身是开销，关闭可观察净收益。",
     },
 ]
 
@@ -126,14 +188,24 @@ class Planner:
         out: list[Hypothesis] = []
         idx = 0
         for rule in CONFIG_RULES:
-            if rule["when"]["bottleneck"] in bn and rule["id"] not in tried:
-                idx += 1
-                out.append(Hypothesis(
-                    hid=f"R{idx}_{rule['id']}", title=rule["title"], kind="config",
-                    rationale=f"诊断命中 {rule['when']['bottleneck']}；"
-                              f"通过参数注入验证假设",
-                    payload={"extra_args": rule["extra"], "rule": rule["id"]},
-                    expected=rule["expected"], risk=rule["risk"]))
+            if rule["when"]["bottleneck"] not in bn or rule["id"] in tried:
+                continue
+            extra = list(rule.get("extra", []))
+            # 量化类规则把 --model 指向独立的量化权重目录
+            inject = rule.get("inject_model")
+            if inject:
+                path = getattr(self.cfg.bench, inject, "")
+                if not path:
+                    self._log(f"规则 {rule['id']} 跳过：未配置 {inject}")
+                    continue
+                extra = ["--model", path] + extra
+            idx += 1
+            out.append(Hypothesis(
+                hid=f"R{idx}_{rule['id']}", title=rule["title"], kind="config",
+                rationale=rule.get("rationale") or (
+                    f"诊断命中 {rule['when']['bottleneck']}；通过参数注入验证假设"),
+                payload={"extra_args": extra, "rule": rule["id"]},
+                expected=rule["expected"], risk=rule["risk"]))
         # 补丁库中已人工验证过的代码级方案
         for name, meta in self._patch_library().items():
             if name in tried:
@@ -213,7 +285,10 @@ _PLAN_SYSTEM = """你是 InfiniLM 推理引擎的性能优化专家。你在一�
 1. 只提出能被基准测试客观验证的改动；
 2. 优先低风险、收益明确的方案；
 3. 若给出代码补丁，必须是可被 `git apply` 应用的 unified diff，且只改动给定文件；
-4. 严格输出 JSON。"""
+4. 每个假设的 rationale 尽量引用相关顶会/系统工作（如 AWQ/Marlin、PagedAttention、
+   FlashAttention、Chunked Prefill、CUDA Graph、AccelOpt 等）作为依据；
+5. 参考「历史实验结果」中的 slow→fast 对复用成功经验，避开已被拒绝的方向；
+6. 严格输出 JSON。"""
 
 _PLAN_PROMPT = """## 当前性能诊断
 {diagnosis}
