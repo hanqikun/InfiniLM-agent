@@ -43,6 +43,7 @@ __pycache__/
 !bench/*.py
 !scripts/agent_build.sh
 !scripts/bench_compare.sh
+!scripts/run_agent.sh
 !runs/.gitkeep
 !bench_results/**/*.json
 !bench_results/**/*.md

@@ -28,22 +28,40 @@ scripts/
   agent_build.sh   # InfiniLM 增量构建
 ```
 
-## 运行
+# 运行
 
 ```bash
 # 0) 环境变量
 export INFINI_ROOT=/data/infini
+export LD_LIBRARY_PATH=$INFINI_ROOT/lib:$LD_LIBRARY_PATH
+export PYTHONPATH=$PWD/agent
 export PATH=/usr/local/cuda/bin:$PATH
 
 # 1) 只测基线
-python -m infinilm_agent.cli baseline --config agent/configs/default.json
+python -m infinilm_agent.cli --config agent/configs/default.json baseline --tag base
 
 # 2) 诊断（基线 + nsys kernel 热点）
-python -m infinilm_agent.cli diagnose --config agent/configs/default.json
+python -m infinilm_agent.cli --config agent/configs/default.json diagnose --tag base
 
-# 3) 自主优化闭环
-python -m infinilm_agent.cli run --config agent/configs/default.json --rounds 3
+# 3) 自主优化闭环（或 TAG=xxx bash scripts/run_agent.sh）
+python -m infinilm_agent.cli --config agent/configs/default.json run --tag round9
+
+# 4) 基线 vs 优化配置 A/B 对照
+REPEAT=5 bash scripts/bench_compare.sh bench_results
 ```
+
+> `--config` 是全局参数，必须写在子命令之前。
+
+## 结果（RTX 4090，Qwen2.5-0.5B-Instruct bf16，repeat=5）
+
+| 用例 | 基线 decode tok/s | 优化后 decode tok/s | 提升 |
+| --- | --- | --- | --- |
+| bs1（128→128） | 365.3 | 469.9 | +28.63% |
+| bs8（128→128） | 2101.9 | 3023.8 | +43.86% |
+| prefill（1024→64） | 339.3 | 467.8 | +37.85% |
+
+Agent 自主判定的完整过程见 `runs/round9/report.md`，原始数据见 `runs/round9/` 与
+`bench_results/`；技术报告见 `docs/技术报告.md`，部署说明见 `docs/部署与复现.md`。
 
 ## LLM 后端
 
