@@ -1,0 +1,178 @@
+$ python3 bench/correctness.py --model /data/models/Qwen2.5-0.5B-Instruct --out /data/work/InfiniLM-agent/runs/round9/correct/baseline.json
+# cwd=/data/work/InfiniLM-agent rc=0 3.2s
+ load weights ......
+No index file found. Scanning all safetensors files...
+Processing: model.safetensors
+ load weights over! 223.7997055053711 ms 
+
+{
+  "model": "Qwen2.5-0.5B-Instruct",
+  "max_tokens": 32,
+  "cases": [
+    {
+      "prompt": "The capital of France is",
+      "token_ids": [
+        12095,
+        13,
+        1084,
+        374,
+        279,
+        7772,
+        3283,
+        304,
+        279,
+        1879,
+        553,
+        7042,
+        13,
+        1084,
+        374,
+        1083,
+        279,
+        6722,
+        315,
+        279,
+        3146,
+        315,
+        9625,
+        13,
+        1084,
+        374,
+        7407,
+        304,
+        279,
+        9806,
+        315,
+        9625
+      ],
+      "text": " Paris. It is the largest city in the world by population. It is also the capital of the country of France. It is located in the south of France"
+    },
+    {
+      "prompt": "def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n",
+      "token_ids": [
+        262,
+        421,
+        308,
+        2651,
+        220,
+        16,
+        510,
+        286,
+        470,
+        308,
+        198,
+        262,
+        770,
+        510,
+        286,
+        470,
+        75698,
+        1445,
+        12,
+        16,
+        8,
+        488,
+        75698,
+        1445,
+        12,
+        17,
+        692,
+        750,
+        2629,
+        761,
+        579,
+        39345
+      ],
+      "text": "    if n <= 1:\n        return n\n    else:\n        return fibonacci(n-1) + fibonacci(n-2)\n\ndef sum_fibonacci"
+    },
+    {
+      "prompt": "Q: What is 17 * 23?\nA:",
+      "token_ids": [
+        220,
+        18,
+        24,
+        16,
+        198,
+        840,
+        20772,
+        1246,
+        582,
+        17331,
+        518,
+        419,
+        4226,
+        1447,
+        1249,
+        11625,
+        279,
+        3491,
+        220,
+        16,
+        22,
+        353,
+        220,
+        17,
+        18,
+        11,
+        582,
+        646,
+        990,
+        279,
+        5297,
+        46444
+      ],
+      "text": " 391\nExplain how we arrive at this answer:\n\nTo solve the problem 17 * 23, we can use the standard multiplication"
+    },
+    {
+      "prompt": "请用一句话解释什么是混合专家模型（MoE）。",
+      "token_ids": [
+        6567,
+        115,
+        115,
+        39762,
+        101057,
+        104949,
+        9909,
+        25612,
+        36,
+        7552,
+        101158,
+        44063,
+        101213,
+        101057,
+        107232,
+        33108,
+        100034,
+        71817,
+        101164,
+        33108,
+        102102,
+        9370,
+        104949,
+        3837,
+        67338,
+        44063,
+        101213,
+        101057,
+        107232,
+        33108,
+        100034,
+        71817
+      ],
+      "text": " 混合专家模型（MoE）是一种将多个专家的知识和经验进行融合和整合的模型，通过将多个专家的知识和经验进行"
+    }
+  ],
+  "ts": "2026-12-09 15:06:08"
+}
+[correctness] saved -> /data/work/InfiniLM-agent/runs/round9/correct/baseline.json
+
+--- stderr ---
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.6.0a0+ecf3bae40a.nv25.1
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+
+Processing files: 0it [00:00, ?it/s]
+                                    
+
+Processing files: 0it [00:00, ?it/s]
+Processing files: 1it [00:00,  6.57it/s]
+Processing files: 1it [00:00,  6.53it/s]

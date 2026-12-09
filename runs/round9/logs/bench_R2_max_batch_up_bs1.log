@@ -1,0 +1,60 @@
+$ python3 bench/harness.py --model /data/models/Qwen2.5-0.5B-Instruct --device cuda --dtype bfloat16 --batch-size 1 --input-len 128 --output-len 128 --repeat 3 --warmup 1 --tag R2_max_batch_up_bs1 --out /data/work/InfiniLM-agent/runs/round9/bench/R2_max_batch_up_bs1.json --enable-graph --max-batch-size 16
+# cwd=/data/work/InfiniLM-agent rc=0 3.7s
+ load weights ......
+No index file found. Scanning all safetensors files...
+Processing: model.safetensors
+ load weights over! 542.0167446136475 ms 
+
+{
+  "tag": "R2_max_batch_up_bs1",
+  "model": "Qwen2.5-0.5B-Instruct",
+  "batch_size": 1,
+  "input_len": 128,
+  "output_len": 128,
+  "repeat": 3,
+  "config": {
+    "enable_graph": true,
+    "attn": "paged-attn",
+    "num_blocks": 512,
+    "block_size": 256,
+    "dtype": "bfloat16"
+  },
+  "ttft_ms_mean": 3.848940134048462,
+  "tpot_ms_mean": 2.1250017984645573,
+  "decode_tok_s": 470.58783701856663,
+  "total_tok_s": 458.11181016292625,
+  "wall_s_mean": 0.27722489833831787,
+  "gpu_peak_mb": 3722,
+  "gpu_util_mean": 36.25,
+  "correctness_probe": [
+    323,
+    63762,
+    304,
+    3460,
+    4128,
+    1614,
+    44378,
+    11,
+    323,
+    2968,
+    14976,
+    18225,
+    311,
+    7269,
+    2176,
+    13
+  ],
+  "timestamp": "2026-12-09 15:06:30"
+}
+[harness] saved -> /data/work/InfiniLM-agent/runs/round9/bench/R2_max_batch_up_bs1.json
+
+--- stderr ---
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.6.0a0+ecf3bae40a.nv25.1
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+
+Processing files: 0it [00:00, ?it/s]
+                                    
+
+Processing files: 0it [00:00, ?it/s]
+Processing files: 1it [00:00,  5.86it/s]
+Processing files: 1it [00:00,  5.83it/s]

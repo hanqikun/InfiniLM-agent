@@ -1,0 +1,60 @@
+$ python3 bench/harness.py --model /data/models/Qwen2.5-0.5B-Instruct --device cuda --dtype bfloat16 --batch-size 8 --input-len 128 --output-len 128 --repeat 3 --warmup 1 --tag baseline_bs8 --out /data/work/InfiniLM-agent/runs/round9/bench/baseline_bs8.json
+# cwd=/data/work/InfiniLM-agent rc=0 4.2s
+ load weights ......
+No index file found. Scanning all safetensors files...
+Processing: model.safetensors
+ load weights over! 226.69577598571777 ms 
+
+{
+  "tag": "baseline_bs8",
+  "model": "Qwen2.5-0.5B-Instruct",
+  "batch_size": 8,
+  "input_len": 128,
+  "output_len": 128,
+  "repeat": 3,
+  "config": {
+    "enable_graph": false,
+    "attn": "paged-attn",
+    "num_blocks": 512,
+    "block_size": 256,
+    "dtype": "bfloat16"
+  },
+  "ttft_ms_mean": 9.678691625595093,
+  "tpot_ms_mean": 3.7150051728321185,
+  "decode_tok_s": 2153.4290338285678,
+  "total_tok_s": 2069.962791700513,
+  "wall_s_mean": 0.49083007872104645,
+  "gpu_peak_mb": 3332,
+  "gpu_util_mean": 23.142857142857142,
+  "correctness_probe": [
+    323,
+    63762,
+    304,
+    3460,
+    4128,
+    1614,
+    44378,
+    11,
+    323,
+    2968,
+    14976,
+    18225,
+    311,
+    7269,
+    2176,
+    13
+  ],
+  "timestamp": "2026-12-09 15:06:01"
+}
+[harness] saved -> /data/work/InfiniLM-agent/runs/round9/bench/baseline_bs8.json
+
+--- stderr ---
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.6.0a0+ecf3bae40a.nv25.1
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+
+Processing files: 0it [00:00, ?it/s]
+                                    
+
+Processing files: 0it [00:00, ?it/s]
+Processing files: 1it [00:00,  6.26it/s]
+Processing files: 1it [00:00,  6.22it/s]

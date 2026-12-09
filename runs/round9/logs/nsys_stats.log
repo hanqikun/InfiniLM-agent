@@ -1,0 +1,8 @@
+$ nsys stats /data/work/InfiniLM-agent/runs/round9/prof/nsys_bs1.nsys-rep --report cuda_gpu_kern_sum --format csv --force-export true
+# cwd=/data/work/InfiniLM-agent rc=1 0.1s
+ERROR: Specified input file (/data/work/InfiniLM-agent/runs/round9/prof/nsys_bs1.nsys-rep) does not exist.
+
+--- stderr ---
+
+usage: nsys stats [<args>] <input-file>
+Try 'nsys stats --help' for more information.
