@@ -1,0 +1,2089 @@
+diff --git a/agent/infinilm_agent/cli.py b/agent/infinilm_agent/cli.py
+index 35a3aa8..9b29fa4 100644
+--- a/agent/infinilm_agent/cli.py
++++ b/agent/infinilm_agent/cli.py
+@@ -16,7 +16,9 @@ import sys
+ from .analyze import diagnose, dump as dump_diag, to_markdown
+ from .config import AgentConfig
+ from .loop import EvolutionLoop
++from .llm import LLMClient
+ from .report import render
++from .server import ManagedLLMServer
+ from .tools import ToolBox
+ 
+ 
+@@ -70,6 +72,26 @@ def cmd_diagnose(args) -> int:
+     return 0
+ 
+ 
++def cmd_smoke(args) -> int:
++    """启动原始 InfiniLM + Qwen，验证真实 OpenAI 推理并保存 trace。"""
++    cfg = _load(args)
++    run_dir = os.path.join(cfg.workdir, cfg.runs_dir, args.tag or "qwen_smoke")
++    os.makedirs(run_dir, exist_ok=True)
++    server = ManagedLLMServer(cfg, run_dir)
++    llm = LLMClient(cfg.llm, trace_dir=os.path.join(run_dir, "llm"))
++    with server:
++        text = llm.chat(
++            "你是部署检查探针，只输出合法 JSON。",
++            '输出 {"ok": true, "engine": "InfiniLM", "task": "qwen-smoke"}，不要添加其他文字。')
++        model_info = server.model_info
++    result = {"ok": True, "response": text, "model_info": model_info,
++              "planner_model": cfg.llm.model, "managed_server": cfg.llm.managed_server}
++    with open(os.path.join(run_dir, "smoke.json"), "w", encoding="utf-8") as f:
++        json.dump(result, f, ensure_ascii=False, indent=2)
++    print(json.dumps(result, ensure_ascii=False, indent=2))
++    return 0
++
++
+ def cmd_report(args) -> int:
+     summary = os.path.join(args.run, "summary.json")
+     if not os.path.isfile(summary):
+@@ -99,6 +121,10 @@ def main(argv=None) -> int:
+     p.add_argument("--no-profile", action="store_true")
+     p.set_defaults(func=cmd_diagnose)
+ 
++    p = sub.add_parser("smoke", help="真实启动 Qwen + InfiniLM 并验证 OpenAI 推理")
++    p.add_argument("--tag", default=None)
++    p.set_defaults(func=cmd_smoke)
++
+     p = sub.add_parser("report", help="由 summary.json 生成报告")
+     p.add_argument("--run", required=True)
+     p.set_defaults(func=cmd_report)
+diff --git a/agent/infinilm_agent/config.py b/agent/infinilm_agent/config.py
+index 2eae7dc..c614893 100644
+--- a/agent/infinilm_agent/config.py
++++ b/agent/infinilm_agent/config.py
+@@ -21,6 +21,18 @@ class LLMConfig:
+     temperature: float = 0.2
+     max_tokens: int = 4096
+     timeout_s: int = 120
++    # 真实 LLM 实验必须显式成功，禁止静默用规则结果冒充模型成果。
++    require_success: bool = False
++    disable_thinking: bool = False
++    # 单卡模式：由 Agent 启动原始 InfiniLM OpenAI 服务，规划结束立即关闭。
++    managed_server: bool = False
++    server_model: str = ""
++    server_host: str = "127.0.0.1"
++    server_port: int = 8000
++    server_startup_timeout_s: int = 900
++    server_num_blocks: int = 64
++    server_max_cache_len: int = 32768
++    server_extra_args: list[str] = field(default_factory=list)
+ 
+     def api_key(self) -> str:
+         return os.environ.get(self.api_key_env, "")
+@@ -31,6 +43,8 @@ class BuildConfig:
+     # 仓库内构建脚本（由 agent 维护，保证可复现）
+     script: str = "scripts/agent_build.sh"
+     timeout_s: int = 3600
++    # 宿主机内存有限（20GB 容器），并发过高会被 OOM Killer 杀掉 cc1plus。
++    jobs: int = 8
+     # 构建产物校验：python -c "import infinilm"
+     # infinilm 不是 pip 安装的（包在 <workdir>/python 下），bench/correctness
+     # 靠 sys.path.insert("../python") 找到它；这里必须显式把 <workdir>/python
+@@ -56,8 +70,16 @@ class BenchConfig:
+             {"batch_size": 1, "input_len": 1024, "output_len": 64, "tag": "prefill"},
+         ]
+     )
++    # 未参与假设筛选的留出负载：只有搜索集全部门限通过后才测量，
++    # 用于抑制「越跑越熟悉测试集」的选择偏差（见 arXiv 2610.09239）。
++    holdout_cases: list[dict[str, Any]] = field(default_factory=list)
++    holdout_ab_repeat: int = 3
+     repeat: int = 3
+     warmup: int = 1
++    # 每个候选都用独立进程与新鲜基线交错测量，避免只信单次均值。
++    ab_repeat: int = 5
++    # 代码补丁先做小样本粗筛，通过后再全量 A/B，节省昂贵构建后的测量预算。
++    ab_repeat_screen: int = 2
+     # W4 量化模型路径：w4_gptq 规则会把 --model 指向它；为空则跳过量化实验
+     quant_model: str = "/data/models/Qwen2.5-0.5B-Instruct-GPTQ-Int4"
+ 
+@@ -70,6 +92,12 @@ class Thresholds:
+     correctness_prefix: int = 16
+     # 允许的显存回退比例
+     max_mem_regress: float = 0.05
++    # 噪声地板：要求增益至少高于 2×MAD，且上限 5%，避免把抖动当收益。
++    noise_z: float = 2.0
++    max_noise_floor: float = 0.05
++    # 留出负载门限：中位不退化、最差用例不低于 -2%。
++    holdout_min_gain: float = 0.0
++    holdout_worst_gain: float = -0.02
+ 
+ 
+ @dataclass
+@@ -85,6 +113,20 @@ class AgentConfig:
+     max_rounds: int = 4
+     time_budget_s: int = 7200
+     runs_dir: str = "runs"
++    memory_file: str = "memory.jsonl"
++    # 跨 run 的变体档案：保留成功与失败谱系，供 Planner 采样参考。
++    archive_file: str = "archive.jsonl"
++    # 每轮最多评估几个候选；接受一个后提前结束本轮（贪心锦标赛）。
++    candidates_per_round: int = 3
++    stop_after_accept: bool = True
++    # 从持久记忆恢复的已知最优配置，用于「在已有收益上继续优化」。
++    initial_extra_args: list[str] = field(default_factory=list)
++    # 隔离 A/B 的 worktree 必须放在仓库外，否则 xmake 会把主仓库当成工程根。
++    worktree_root: str = ""
++    max_patch_repairs: int = 2
++    patch_allowed_roots: list[str] = field(
++        default_factory=lambda: ["csrc/", "python/infinilm/"])
++    patch_max_files: int = 1
+ 
+     @classmethod
+     def load(cls, path: str | None = None) -> "AgentConfig":
+diff --git a/agent/infinilm_agent/llm.py b/agent/infinilm_agent/llm.py
+index c105878..4c47a12 100644
+--- a/agent/infinilm_agent/llm.py
++++ b/agent/infinilm_agent/llm.py
+@@ -40,6 +40,9 @@ class LLMClient:
+             "temperature": self.cfg.temperature if temperature is None else temperature,
+             "max_tokens": self.cfg.max_tokens,
+         }
++        if self.cfg.disable_thinking:
++            # Qwen3 的结构化补丁生成走非思考模式，保留完整预算给 JSON/diff。
++            payload["chat_template_kwargs"] = {"enable_thinking": False}
+         url = self.cfg.base_url.rstrip("/") + "/chat/completions"
+         data = json.dumps(payload).encode()
+         headers = {
+@@ -55,19 +58,20 @@ class LLMClient:
+                 text = body["choices"][0]["message"]["content"]
+                 self._trace(payload, text)
+                 return text
+-            except (urllib.error.URLError, KeyError, json.JSONDecodeError) as e:
++            except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError) as e:
+                 last_err = e
+                 time.sleep(1.5 * (attempt + 1))
++        self._trace(payload, "", error=str(last_err))
+         raise LLMError(f"LLM 调用失败: {last_err}")
+ 
+-    def _trace(self, payload: dict, response: str) -> None:
++    def _trace(self, payload: dict, response: str, error: str | None = None) -> None:
+         if not self.trace_dir:
+             return
+         self._n += 1
+         os.makedirs(self.trace_dir, exist_ok=True)
+         path = os.path.join(self.trace_dir, f"llm_{self._n:03d}.json")
+         with open(path, "w", encoding="utf-8") as f:
+-            json.dump({"request": payload, "response": response,
++            json.dump({"request": payload, "response": response, "error": error,
+                        "model": self.cfg.model,
+                        "ts": time.strftime("%Y-%m-%d %H:%M:%S")},
+                       f, ensure_ascii=False, indent=2)
+diff --git a/agent/infinilm_agent/loop.py b/agent/infinilm_agent/loop.py
+index 11260bb..1843b52 100644
+--- a/agent/infinilm_agent/loop.py
++++ b/agent/infinilm_agent/loop.py
+@@ -1,29 +1,29 @@
+-"""自主进化闭环主控：诊断 → 假设 → 实施 → 验证 → 反馈迭代。
++"""自主进化闭环：环境/负载诊断 → Qwen 假设 → 安全实施 → A/B 判定 → 记忆。
+ 
+-每一轮做四件事：
+-  1. 用当前最佳版本跑基准，形成最新诊断（含 kernel 级热点）；
+-  2. 计划器给出候选假设（LLM 或规则知识库）；
+-  3. 逐条实施：配置注入或打补丁 → 构建 → 正确性 → 基准；
+-  4. 判定并沉淀：有效则合入工作分支并刷新基线，否则回滚并记录原因。
++真实 LLM 模式禁止规则回退。单 GPU 上 Qwen 服务只在规划/修复时驻留；
++代码补丁不自动 commit，接受结果为基准 commit + best_working_tree.diff。
+ """
+ 
+ from __future__ import annotations
+ 
++import copy
++import hashlib
+ import json
+ import os
++import shutil
+ import time
+ import traceback
+ 
+ from .analyze import diagnose, dump as dump_diag, to_markdown
++from .archive import Archive
+ from .config import AgentConfig
+-from .llm import LLMClient
++from .llm import LLMClient, LLMError
+ from .memory import Memory
+-from .planner import Hypothesis, Planner
++from .planner import Hypothesis, Planner, validate_config_args
++from .server import ManagedLLMServer
+ from .tools import ToolBox
+ from .workspace import Workspace
+ 
+-WORK_BRANCH = "agent/auto"
+-
+ 
+ class EvolutionLoop:
+     def __init__(self, cfg: AgentConfig, tag: str | None = None):
+@@ -34,275 +34,542 @@ class EvolutionLoop:
+ 
+         self.ws = Workspace(cfg.workdir)
+         self.tools = ToolBox(cfg, self.run_dir)
+-        self.memory = Memory(os.path.join(self.run_dir, "memory.jsonl"))
++        self.memory = Memory(os.path.join(cfg.workdir, cfg.runs_dir, cfg.memory_file))
++        self.archive = Archive(os.path.join(cfg.workdir, cfg.runs_dir, cfg.archive_file))
+         self.llm = LLMClient(cfg.llm, trace_dir=os.path.join(self.run_dir, "llm"))
++        self.llm_server = ManagedLLMServer(cfg, self.run_dir)
+         self.planner = Planner(cfg, self.ws, self.llm, self.run_dir)
+ 
++        self.hardware = self.tools.hardware()
+         self.baseline: dict[str, dict] = {}
+         self.best: dict[str, dict] = {}
+         self.best_commit: str | None = None
+         self.correct_ref: str | None = None
+-        self.accepted_extra: list[str] = []
++        self.accepted_extra: list[str] = list(cfg.initial_extra_args)
++        self.accepted_patch_count = 0
+         self.tried: set[str] = set()
+         self.rounds: list[dict] = []
++        self._active_diff: str | None = None
++        self._eval_hashes: dict[str, str] = {}
+ 
+     # ---------------- 入口 ----------------
+     def run(self) -> dict:
+         self._log(f"run_id={self.run_id} workdir={self.cfg.workdir}")
+-        self._prepare_branch()
+-        baseline = self._measure_baseline()
+-        diag = self._diagnose(baseline, profile=True)
+-        self._save("diagnosis_baseline.md", to_markdown(diag))
+-
+-        t_start = time.time()
+-        for rnd in range(1, self.cfg.max_rounds + 1):
+-            if time.time() - t_start > self.cfg.time_budget_s:
+-                self._log("时间预算耗尽，结束迭代")
+-                break
+-            self._log(f"===== Round {rnd} =====")
+-            hyps = self.planner.propose(diag, self.memory.summary(), self.tried)
+-            if not hyps:
+-                self._log("无新假设，结束")
+-                break
+-            round_log = {"round": rnd, "hypotheses": []}
+-            for h in hyps:
++        self._save("hardware.json", json.dumps(self.hardware, ensure_ascii=False, indent=2))
++        try:
++            self._prepare_workspace()
++            baseline = self._measure_baseline()
++            diag = self._diagnose(baseline, profile=True)
++            self._save("diagnosis_baseline.md", to_markdown(diag))
++
++            t_start = time.time()
++            for rnd in range(1, self.cfg.max_rounds + 1):
+                 if time.time() - t_start > self.cfg.time_budget_s:
++                    self._log("时间预算耗尽，结束迭代")
+                     break
+-                try:
+-                    outcome = self._experiment(h)
+-                except Exception as e:  # 单条实验失败不影响整体闭环
+-                    outcome = {"decision": "error", "reason": repr(e),
+-                               "traceback": traceback.format_exc()[-1500:]}
+-                    self._safe_return()
+-                round_log["hypotheses"].append({"hypothesis": h.to_dict(), **outcome})
+-                self.tried.add(h.payload.get("rule") or h.payload.get("name") or h.hid)
+-                # 记录主用例基线→优化的 slow-fast 指标对（AccelOpt 思想）
+-                primary = self.cfg.bench.cases[0]["tag"]
+-                before = self.baseline.get(primary, {}).get("decode_tok_s")
+-                after = None
+-                for r in outcome.get("results", []):
+-                    if (r.get("case_tag") or r.get("tag")) == primary:
+-                        after = r.get("decode_tok_s")
++                self._log(f"===== Round {rnd} =====")
++                with self.llm_server:
++                    context = self.memory.summary() + "\n" + self.archive.summary()
++                    hyps = self.planner.propose(diag, context, self.tried)
++                # 离开上下文后 Qwen 进程已退出，目标引擎才能独占 GPU。
++                if not hyps:
++                    self._log("无新假设，结束")
++                    break
++                hyps = hyps[:self.cfg.candidates_per_round]
++                round_log = {"round": rnd, "hypotheses": []}
++                for h in hyps:
++                    if time.time() - t_start > self.cfg.time_budget_s:
+                         break
+-                self.memory.add({
+-                    "exp_id": h.hid, "title": h.title, "kind": h.kind,
+-                    "decision": outcome.get("decision"),
+-                    "speedup": outcome.get("speedup"),
+-                    "speedups": outcome.get("speedups"),
+-                    "memory_delta_mb": outcome.get("memory_delta_mb"),
+-                    "best_decode_before": before,
+-                    "best_decode_after": after,
+-                    "reason": outcome.get("reason", "")[:400],
+-                })
+-                self._save(f"round{rnd}_{h.hid}.json",
+-                           json.dumps(outcome, ensure_ascii=False, indent=2))
+-            self.rounds.append(round_log)
+-            # 每轮结束重新诊断（使用新的最佳版本）
+-            diag = self._diagnose(self._as_results(), profile=(rnd == 1))
+-            self._save(f"diagnosis_round{rnd}.md", to_markdown(diag))
+-
+-        report = {
+-            "run_id": self.run_id,
+-            "baseline": {k: _slim(v) for k, v in self.baseline.items()},
+-            "best": {k: _slim(v) for k, v in self.best.items()},
+-            "best_config": self.accepted_extra,
+-            "best_commit": self.best_commit,
+-            "rounds": self.rounds,
+-            "config": self.cfg.to_dict(),
+-        }
+-        self._save("summary.json", json.dumps(report, ensure_ascii=False, indent=2))
+-        self._save("best_config.json", json.dumps({
+-            "extra_args": self.accepted_extra,
+-            "commit": self.best_commit,
+-            "cases": {k: {"decode_tok_s": v.get("decode_tok_s"),
+-                          "gpu_peak_mb": v.get("gpu_peak_mb")}
+-                      for k, v in self.best.items()},
+-        }, ensure_ascii=False, indent=2))
+-        self._log("完成")
+-        return report
+-
+-    # ---------------- 分支与基线 ----------------
+-    def _prepare_branch(self) -> None:
+-        if not self.ws.is_clean():
+-            raise RuntimeError("工作区不干净，请先提交或还原改动")
++                    try:
++                        outcome = self._experiment(h)
++                    except Exception as exc:
++                        outcome = {"decision": "error", "reason": repr(exc),
++                                   "traceback": traceback.format_exc()[-2000:]}
++                        self._safe_return()
++                    self._active_diff = None
++                    round_log["hypotheses"].append({"hypothesis": h.to_dict(), **outcome})
++                    self.tried.add(h.payload.get("rule") or h.payload.get("name") or h.hid)
++                    primary = self.cfg.bench.cases[0]["tag"]
++                    before = self.best.get(primary, {}).get("decode_tok_s")
++                    after = next((r.get("decode_tok_s") for r in outcome.get("results", [])
++                                  if (r.get("case_tag") or r.get("tag")) == primary), None)
++                    self.memory.add({
++                        "exp_id": h.hid, "title": h.title, "kind": h.kind,
++                        "origin": h.origin, "planner_model": self.cfg.llm.model,
++                        "hardware": self.hardware.get("gpu_raw"),
++                        "workload": self.cfg.bench.cases,
++                        "decision": outcome.get("decision"),
++                        "speedup": outcome.get("speedup"),
++                        "speedups": outcome.get("speedups"),
++                        "paired_p25": outcome.get("paired_p25"),
++                        "ci95": outcome.get("ci95"),
++                        "noise_floor": outcome.get("noise_floor"),
++                        "holdout": outcome.get("holdout"),
++                        "memory_delta_mb": outcome.get("memory_delta_mb"),
++                        "best_decode_before": before, "best_decode_after": after,
++                        "files": outcome.get("files"),
++                        "repair_count": h.payload.get("repair_count", 0),
++                        "reason": outcome.get("reason", "")[:600],
++                    })
++                    self.archive.add({
++                        "run_id": self.run_id, "exp_id": h.hid, "title": h.title,
++                        "kind": h.kind, "payload": h.payload,
++                        "decision": outcome.get("decision"),
++                        "stage": outcome.get("stage"),
++                        "speedup": outcome.get("speedup"),
++                        "speedups": outcome.get("speedups"),
++                        "reason": outcome.get("reason", "")[:600],
++                    })
++                    self._save(f"round{rnd}_{h.hid}.json",
++                               json.dumps(outcome, ensure_ascii=False, indent=2))
++                    if outcome.get("decision") == "accept" and self.cfg.stop_after_accept:
++                        self._log(f"[{h.hid}] 已接受，结束本轮剩余候选")
++                        break
++                self.rounds.append(round_log)
++                diag = self._diagnose(self._as_results(), profile=False)
++                self._save(f"diagnosis_round{rnd}.md", to_markdown(diag))
++
++            report = self._report()
++            self._save("summary.json", json.dumps(report, ensure_ascii=False, indent=2))
++            self._save("best_config.json", json.dumps({
++                "extra_args": self.accepted_extra, "commit": self.best_commit,
++                "working_tree_diff": "best_working_tree.diff",
++                "accepted_patch_count": self.accepted_patch_count,
++                "cases": {k: {"decode_tok_s": v.get("decode_tok_s"),
++                              "gpu_peak_mb": v.get("gpu_peak_mb")}
++                          for k, v in self.best.items()},
++            }, ensure_ascii=False, indent=2))
++            self._log("完成")
++            return report
++        finally:
++            self.llm_server.stop()
++            self._save_best_diff()
++
++    # ---------------- 工作区与基线 ----------------
++    def _prepare_workspace(self) -> None:
++        # 只禁止允许修改范围内的已有改动；无关的本地改动原样保留，不覆盖。
++        roots = tuple(self.cfg.patch_allowed_roots)
++        forbidden = [p for p in self.ws.changed_files() if p.startswith(roots)]
++        if forbidden:
++            raise RuntimeError(f"目标源码或构建配置已有改动，拒绝覆盖: {forbidden}")
++        self._save("initial_working_tree.diff", self.ws.diff())
+         self.base_branch = self.ws.current_branch()
+-        self.ws.git("checkout", "-B", WORK_BRANCH, self.base_branch)
+         self.best_commit = self.ws.head()
++        # 评测脚本必须全程只读；Agent 只能改 csrc / python/infinilm。
++        self._eval_hashes = self._hash_eval()
++
++    def _hash_eval(self) -> dict[str, str]:
++        root = os.path.join(self.cfg.workdir, "bench")
++        out = {}
++        for base, _, files in os.walk(root):
++            for name in sorted(files):
++                if not name.endswith(".py"):
++                    continue
++                path = os.path.join(base, name)
++                with open(path, "rb") as f:
++                    out[os.path.relpath(path, self.cfg.workdir)] = \
++                        hashlib.sha256(f.read()).hexdigest()
++        return out
++
++    def _check_eval_intact(self) -> None:
++        if self._eval_hashes and self._hash_eval() != self._eval_hashes:
++            raise RuntimeError("评测脚本在实验过程中被修改，拒绝计分")
+ 
+     def _measure_baseline(self) -> list[dict]:
+-        self._log("测量基线…")
+-        results = self.tools.bench_all("baseline")
++        # 续跑时基线必须是「当前已接受配置」，否则报告里的相对基线会错位。
++        self._log(f"测量基线（已接受配置: {' '.join(self.accepted_extra) or '无'}）…")
++        results = self.tools.bench_all("baseline", extra=self.accepted_extra or None)
+         for r in results:
+             if r.get("ok"):
+                 key = r.get("case_tag") or r["tag"]
+                 self.baseline[key] = r
+                 self.best[key] = r
++        if len(self.baseline) != len(self.cfg.bench.cases):
++            raise RuntimeError("基线用例未全部成功，禁止继续优化")
+         self._save("bench_baseline.json",
+                    json.dumps([_slim(r) for r in results], ensure_ascii=False, indent=2))
+-        # 正确性基线：后续每个补丁实验都与它逐 token 比对。
+         self.correct_ref = os.path.join(self.run_dir, "correct", "baseline.json")
+         base_correct = self.tools.correctness("baseline")
+-        if base_correct.get("ok"):
+-            self._log("正确性基线已记录")
+-        else:
+-            self._log(f"正确性基线记录失败: {base_correct.get('error')}")
+-            self.correct_ref = None
++        if not base_correct.get("ok"):
++            raise RuntimeError(f"正确性基线失败: {base_correct.get('error')}")
+         return results
+ 
+-    def _measure(self, tag: str, extra: list[str] | None = None) -> list[dict]:
+-        return self.tools.bench_all(tag, self.accepted_extra + (extra or []))
++    def _measure(self, tag: str, extra: list[str] | None = None,
++                 baseline_tools: ToolBox | None = None,
++                 repeat: int | None = None,
++                 cases: list[dict] | None = None) -> list[dict]:
++        self._check_eval_intact()
++        return self.tools.paired_all(
++            tag, self.accepted_extra + (extra or []),
++            baseline=baseline_tools or self.tools,
++            baseline_extra=self.accepted_extra,
++            repeat=repeat, cases=cases)
+ 
+-    def _merge_extra(self, extra: list[str]) -> None:
+-        """把已接受的配置项累积下来，后续实验都基于当前最优配置。"""
+-        def pairs(items: list[str]) -> list[tuple[str, list[str]]]:
+-            out, i = [], 0
+-            while i < len(items):
+-                flag, vals, j = items[i], [], i + 1
+-                while j < len(items) and not items[j].startswith("--"):
+-                    vals.append(items[j])
+-                    j += 1
+-                out.append((flag, vals))
+-                i = j
+-            return out
++    def _screen_reject(self, results: list[dict]) -> str | None:
++        """小样本粗筛：只淘汰明显退化的候选，避免把噪声当结论。"""
++        gains = []
++        for r in results:
++            if not r.get("ok"):
++                return "粗筛基准未全部成功"
++            ab = r.get("ab") or {}
++            if not ab.get("ok"):
++                return "粗筛缺少有效 A/B 样本"
++            gains.append(ab["median_speedup"] - 1)
++        if not gains:
++            return "粗筛无样本"
++        if gains[0] < -0.01 or min(gains) < -0.05:
++            return (f"粗筛未通过：主用例 {gains[0]:+.2%}，"
++                    f"最差 {min(gains):+.2%}（{self.cfg.bench.ab_repeat_screen} 对）")
++        return None
+ 
+-        incoming = pairs(extra)
+-        flags = {f for f, _ in incoming}
+-        merged = [(f, v) for f, v in pairs(self.accepted_extra) if f not in flags]
+-        merged.extend(incoming)
+-        self.accepted_extra = [x for f, v in merged for x in [f, *v]]
++    def _holdout(self, extra: list[str] | None,
++                 baseline_tools: ToolBox | None) -> dict:
++        """在未参与筛选的负载上复核；只有搜索集门限通过后才调用。"""
++        cases = self.cfg.bench.holdout_cases
++        results = self._measure("holdout", extra, baseline_tools=baseline_tools,
++                                repeat=self.cfg.bench.holdout_ab_repeat, cases=cases)
++        gains = {}
++        for r in results:
++            key = r.get("case_tag") or r.get("tag")
++            ab = r.get("ab") or {}
++            if not r.get("ok") or not ab.get("ok"):
++                return {"ok": False, "reason": f"{key} 留出测量失败", "results": [_slim(r) for r in results]}
++            gains[key] = ab["median_speedup"] - 1
++        ok = (min(gains.values()) >= self.cfg.thresholds.holdout_worst_gain
++              and all(g >= self.cfg.thresholds.holdout_min_gain for g in gains.values()))
++        return {"ok": ok, "gains": {k: round(v, 4) for k, v in gains.items()},
++                "repeat": self.cfg.bench.holdout_ab_repeat,
++                "summary": "，".join(f"{k} {v:+.2%}" for k, v in gains.items()),
++                "reason": "" if ok else "留出负载退化超过门限",
++                "results": [_slim(r) for r in results]}
+ 
+     def _as_results(self) -> list[dict]:
+         return list(self.best.values())
+ 
+     def _diagnose(self, results: list[dict], profile: bool = False) -> dict:
+-        prof = None
+-        if profile:
+-            case = self.cfg.bench.cases[0]
+-            prof = self.tools.profile(case)
++        prof = self.tools.profile(self.cfg.bench.cases[0]) if profile else None
++        if prof is not None:
+             self._save("profile_baseline.json",
+                        json.dumps(prof, ensure_ascii=False, indent=2))
+         diag = diagnose(results, prof, model_dir=self.cfg.bench.model)
++        diag["hardware"] = self.hardware
++        diag["workload"] = self.cfg.bench.cases
++        diag["evaluation_policy"] = {
++            "ab_repeat": self.cfg.bench.ab_repeat,
++            "min_speedup": self.cfg.thresholds.min_speedup,
++            "primary_p25_gain_min": 0.0,
++            "correctness": "greedy token prefix against untouched baseline",
++        }
+         dump_diag(diag, os.path.join(self.run_dir, "diagnosis.json"))
+         return diag
+ 
+-    # ---------------- 单条实验 ----------------
++    # ---------------- 单条实验与失败修复 ----------------
+     def _experiment(self, h: Hypothesis) -> dict:
+-        self._log(f"[{h.hid}] {h.title} ({h.kind})")
+-        if h.kind == "config":
+-            return self._experiment_config(h)
+-        return self._experiment_patch(h)
++        self._log(f"[{h.hid}] {h.title} ({h.kind}, origin={h.origin})")
++        return self._experiment_config(h) if h.kind == "config" else self._experiment_patch(h)
+ 
+     def _experiment_config(self, h: Hypothesis) -> dict:
+-        extra = h.payload.get("extra_args") or []
+-        results = self._measure(h.hid, extra)
+-        return self._judge(h, results, build=None)
++        if not (h.payload.get("extra_args") or []):
++            return {"decision": "reject", "stage": "no_op",
++                    "reason": "空参数假设，没有任何实际改动"}
++        for attempt in range(self.cfg.max_patch_repairs + 1):
++            try:
++                extra = validate_config_args(h.payload.get("extra_args") or [])
++            except (ValueError, TypeError) as exc:
++                if not self._can_repair(h, attempt):
++                    return {"decision": "reject", "stage": "validate_config",
++                            "reason": str(exc)}
++                try:
++                    h = self._repair(h, "validate_config", str(exc))
++                except LLMError as exc:
++                    return {"decision": "reject", "stage": "validate_config",
++                            "reason": f"修复失败: {exc}"}
++                continue
++            if set(extra).issubset(set(self.accepted_extra)):
++                return {"decision": "reject", "stage": "no_op",
++                        "reason": f"参数已在当前最佳配置中: {extra}"}
++            correct = self.tools.correctness(
++                f"{h.hid}_r{h.payload.get('repair_count', 0)}",
++                reference=self.correct_ref, extra=self.accepted_extra + extra)
++            if not correct.get("ok", False):
++                return {"decision": "reject", "stage": "correctness",
++                        "reason": f"正确性失败: {correct.get('error', correct.get('reference_match'))}",
++                        "correct": correct}
++            screen_n = self.cfg.bench.ab_repeat_screen
++            if screen_n < self.cfg.bench.ab_repeat:
++                screen = self._measure(
++                    f"{h.hid}_r{h.payload.get('repair_count', 0)}_screen",
++                    extra, repeat=screen_n)
++                bad = self._screen_reject(screen)
++                if bad:
++                    return {"decision": "reject", "stage": "screen", "reason": bad,
++                            "results": [_slim(r) for r in screen]}
++            results = self._measure(f"{h.hid}_r{h.payload.get('repair_count', 0)}", extra)
++            outcome = self._judge(h, results, correct=correct, extra=extra)
++            outcome["hypothesis"] = h.to_dict()
++            return outcome
++        return {"decision": "error", "reason": "config repair 次数耗尽"}
+ 
+     def _experiment_patch(self, h: Hypothesis) -> dict:
+-        diff = h.payload.get("diff")
+-        base = self.ws.head()
+-        if not diff and h.payload.get("patch"):
+-            path = os.path.join(self.cfg.workdir, "agent", "patches", h.payload["patch"])
+-            if not os.path.isfile(path):
+-                return {"decision": "error", "reason": f"补丁不存在: {path}"}
+-            with open(path, "r", encoding="utf-8") as f:
+-                diff = f.read()
++        for attempt in range(self.cfg.max_patch_repairs + 1):
++            outcome = self._attempt_patch(h)
++            retry = outcome.pop("needs_repair", False)
++            if not retry or not self._can_repair(h, attempt):
++                outcome["hypothesis"] = h.to_dict()
++                return outcome
++            stage = outcome.get("stage", "unknown")
++            feedback = outcome.get("reason", "")
++            self._log(f"[{h.hid}] {stage} 失败，请求 Qwen 修复: {feedback[:240]}")
++            try:
++                h = self._repair(h, stage, feedback)
++            except (LLMError, ValueError) as exc:
++                return {"decision": "reject", "stage": stage,
++                        "reason": f"修复失败: {exc}"}
++        return {"decision": "error", "reason": "patch repair 次数耗尽"}
++
++    def _attempt_patch(self, h: Hypothesis) -> dict:
++        repair_n = h.payload.get("repair_count", 0)
++        attempt_tag = f"{h.hid}_r{repair_n}"
++        diff = h.payload.get("diff") or ""
++        self._save(f"{attempt_tag}.diff", diff)
++        if h.payload.get("generation_error"):
++            return {"decision": "reject", "stage": "generate", "needs_repair": True,
++                    "reason": h.payload["generation_error"]}
++        try:
++            files = self.ws.validate_patch(
++                diff, h.payload.get("files") or [],
++                self.cfg.patch_allowed_roots, self.cfg.patch_max_files)
++        except ValueError as exc:
++            return {"decision": "reject", "stage": "validate_patch",
++                    "needs_repair": True, "reason": str(exc)}
++        ok, msg = self.ws.apply_patch(diff, check_only=True)
++        if not ok:
++            return {"decision": "reject", "stage": "apply_check",
++                    "needs_repair": True, "reason": msg}
++        base_diff = self.ws.diff()  # 已接受的早期补丁；候选尚未应用。
+         ok, msg = self.ws.apply_patch(diff)
+         if not ok:
+-            return {"decision": "error", "reason": f"补丁应用失败: {msg}"}
+-        changed = self.ws.changed_files()
+-        self._save(f"{h.hid}.diff", self.ws.diff())
++            return {"decision": "reject", "stage": "apply",
++                    "needs_repair": True, "reason": msg}
++        self._active_diff = diff
+ 
+         build = self.tools.build()
+         if not build["ok"]:
+-            self.ws.git("reset", "--hard", base)
+-            return {"decision": "reject", "reason": "构建失败",
+-                    "build": build, "files": changed}
+-
+-        correct = self.tools.correctness(h.hid, reference=self.correct_ref)
+-        if not correct.get("ok", True):
+-            self.ws.git("reset", "--hard", base)
+-            return {"decision": "reject", "reason": f"正确性失败: {correct.get('error')}",
+-                    "build": build, "files": changed}
+-
+-        results = self._measure(h.hid)
+-        outcome = self._judge(h, results, build=build, base_commit=base,
+-                              changed=changed, correct=correct)
+-        if outcome["decision"] != "accept":
+-            self.ws.git("reset", "--hard", base)
++            self._rollback_candidate(diff)
++            return {"decision": "reject", "stage": "build", "needs_repair": True,
++                    "reason": "构建失败: " + "\n".join(build.get("errors") or [build.get("tail", "")]),
++                    "build": build, "files": files}
++        correct = self.tools.correctness(
++            attempt_tag, reference=self.correct_ref, extra=self.accepted_extra)
++        if not correct.get("ok", False):
++            self._rollback_candidate(diff)
++            return {"decision": "reject", "stage": "correctness", "needs_repair": True,
++                    "reason": f"正确性失败: {correct.get('error', correct.get('reference_match'))}",
++                    "build": build, "correct": correct, "files": files}
++
++        # 代码级 A/B 必须在两个隔离 worktree 中各构建一次，避免安装产物串用。
++        base = self.cfg.worktree_root or os.path.join(
++            os.path.dirname(os.path.abspath(self.cfg.workdir)), ".agent_worktrees")
++        worktree = os.path.join(base, self.run_id, attempt_tag)
++        os.makedirs(os.path.dirname(worktree), exist_ok=True)
++        self.ws.git("worktree", "add", "--detach", worktree, self.ws.head())
++        self._link_third_party(worktree)
++        try:
++            base_ws = Workspace(worktree)
++            if base_diff:
++                applied, apply_msg = base_ws.apply_patch(base_diff)
++                if not applied:
++                    raise RuntimeError(f"基线 worktree 恢复已接受 diff 失败: {apply_msg}")
++            base_cfg = copy.deepcopy(self.cfg)
++            base_cfg.workdir = worktree
++            baseline_tools = ToolBox(
++                base_cfg, os.path.join(self.run_dir, "ab_baseline", attempt_tag))
++            baseline_build = baseline_tools.build()
++            if not baseline_build.get("ok"):
++                outcome = {"decision": "error", "stage": "baseline_build",
++                           "reason": "隔离基线构建失败，候选不计分",
++                           "baseline_build": baseline_build}
++            else:
++                results = self._measure(attempt_tag, baseline_tools=baseline_tools)
++                outcome = self._judge(h, results, build=build, changed=files,
++                                      correct=correct, baseline_build=baseline_build,
++                                      baseline_tools=baseline_tools)
++        finally:
++            self.ws.git("worktree", "remove", "--force", worktree)
++        if outcome.get("decision") != "accept":
++            self._rollback_candidate(diff)
++        else:
++            self._active_diff = None
+         return outcome
+ 
++    def _link_third_party(self, worktree: str) -> None:
++        """git worktree 不初始化 submodule；按缺失项链接主仓库依赖，避免空头文件目录。"""
++        src = os.path.join(self.cfg.workdir, "third_party")
++        dst = os.path.join(worktree, "third_party")
++        if not os.path.isdir(src):
++            return
++        os.makedirs(dst, exist_ok=True)
++        for name in os.listdir(src):
++            source = os.path.join(src, name)
++            target = os.path.join(dst, name)
++            if os.path.lexists(target):
++                if not os.path.isdir(target) or os.listdir(target):
++                    continue
++                if os.path.islink(target):
++                    os.remove(target)
++                else:
++                    shutil.rmtree(target, ignore_errors=True)
++            os.symlink(source, target)
++            self._log(f"third_party/{name} 链接主仓库依赖")
++
++    def _rollback_candidate(self, diff: str) -> None:
++        ok, msg = self.ws.apply_patch(diff, reverse=True)
++        self._active_diff = None
++        if not ok:
++            raise RuntimeError(f"候选补丁回滚失败，需人工检查: {msg}")
++
++    def _repair(self, h: Hypothesis, stage: str, feedback: str) -> Hypothesis:
++        with self.llm_server:
++            return self.planner.repair(h, stage, feedback)
++
++    def _can_repair(self, h: Hypothesis, attempt: int) -> bool:
++        return (h.payload.get("llm_generated") and self.llm.enabled
++                and attempt < self.cfg.max_patch_repairs)
++
+     # ---------------- 判定 ----------------
+     def _judge(self, h: Hypothesis, results: list[dict], build=None,
+-               base_commit=None, changed=None, correct=None) -> dict:
++               changed=None, correct=None, baseline_build=None,
++               extra: list[str] | None = None,
++               baseline_tools: ToolBox | None = None) -> dict:
+         ok_results = [r for r in results if r.get("ok")]
+-        if not ok_results:
+-            return {"decision": "reject", "reason": "基准测试失败",
++        if not ok_results or len(ok_results) != len(results):
++            return {"decision": "reject", "stage": "benchmark", "reason": "基准测试未全部成功",
+                     "results": [_slim(r) for r in results]}
+-        speedups = {}
++        speedups, p25_gains, noise, ci_low, ci95 = {}, {}, {}, {}, {}
+         for r in ok_results:
+             key = r.get("case_tag") or r["tag"]
+-            base = self.best.get(key)
+-            if not base or not base.get("decode_tok_s") or not r.get("decode_tok_s"):
+-                continue
+-            speedups[key] = r["decode_tok_s"] / base["decode_tok_s"]
+-        if not speedups:
+-            return {"decision": "reject", "reason": "指标缺失，无法比较",
+-                    "results": [_slim(r) for r in results]}
+-        primary = speedups.get(self.cfg.bench.cases[0]["tag"],
+-                               sum(speedups.values()) / len(speedups))
+-        worst = min(speedups.values())
++            ab = r.get("ab") or {}
++            if ab.get("ok") and ab.get("median_speedup"):
++                speedups[key] = ab["median_speedup"]
++                p25_gains[key] = ab["p25_gain"]
++                noise[key] = ab.get("noise_floor") or 0.0
++                ci = ab.get("ci95_gain")
++                if ci:
++                    ci_low[key] = ci[0]
++                    ci95[key] = [round(x, 4) for x in ci]
++                else:
++                    # 兼容旧格式样本：没有 CI 时不额外加门，只保留统计门。
++                    ci_low[key] = 0.0
++                    ci95[key] = []
++            else:
++                return {"decision": "reject", "stage": "benchmark",
++                        "reason": f"{key} 缺少有效 A/B 样本", "results": [_slim(r) for r in results]}
++        primary_tag = self.cfg.bench.cases[0]["tag"]
++        primary = speedups[primary_tag]
+         primary_gain = primary - 1.0
+-        worst_gain = worst - 1.0
+-        mem_regress = 0.0
+-        mem_delta_mb = 0.0
++        worst_gain = min(speedups.values()) - 1.0
++        mem_regress, mem_delta_mb = 0.0, 0.0
+         for r in ok_results:
+-            base = self.best.get(r.get("case_tag") or r["tag"])
+-            if base and base.get("gpu_peak_mb") and r.get("gpu_peak_mb"):
+-                mem_regress = max(mem_regress,
+-                                  r["gpu_peak_mb"] / base["gpu_peak_mb"] - 1)
+-                mem_delta_mb = max(mem_delta_mb,
+-                                   r["gpu_peak_mb"] - base["gpu_peak_mb"])
+-        # 显存：比例回退超过阈值且绝对增量超过 512MB 才拒绝（CUDA Graph
+-        # 需要预留固定内存池，几十 MB 级增长不应否定吞吐收益）。
++            base = r.get("ab_baseline") or {}
++            if base.get("gpu_peak_mb") and r.get("gpu_peak_mb"):
++                mem_regress = max(mem_regress, r["gpu_peak_mb"] / base["gpu_peak_mb"] - 1)
++                mem_delta_mb = max(mem_delta_mb, r["gpu_peak_mb"] - base["gpu_peak_mb"])
+         mem_ok = (mem_regress <= self.cfg.thresholds.max_mem_regress
+                   or mem_delta_mb <= 512)
+-        accept = (primary_gain >= self.cfg.thresholds.min_speedup
+-                  and worst_gain >= -0.02
+-                  and mem_ok)
++        # 噪声地板：增益必须超过 2×MAD（上限 5%），且 bootstrap 95% 下界为正。
++        floor = min(self.cfg.thresholds.max_noise_floor,
++                    max(self.cfg.thresholds.min_speedup,
++                        self.cfg.thresholds.noise_z * noise[primary_tag]))
++        ci_ok = (not ci95[primary_tag]) or ci_low[primary_tag] > 0
++        accept = (primary_gain >= floor
++                  and p25_gains[primary_tag] >= 0.0
++                  and worst_gain >= -0.02 and mem_ok and ci_ok)
++        holdout = None
++        reason = (f"主用例 median 吞吐 {primary_gain:+.2%}（噪声地板 {floor:.2%}，"
++                  f"CI95 下界 {ci_low[primary_tag]:+.2%}），成对 p25 "
++                  f"{p25_gains[primary_tag]:+.2%}，最差用例 {worst_gain:+.2%}，"
++                  f"显存回退 {mem_regress:+.2%}（{mem_delta_mb:+.0f}MB）")
++        if accept and self.cfg.bench.holdout_cases:
++            holdout = self._holdout(extra, baseline_tools)
++            if not holdout.get("ok"):
++                accept = False
++                reason += f"；留出负载未通过: {holdout.get('reason')}"
++            else:
++                reason += f"；留出负载通过（{holdout.get('summary')}）"
+         outcome = {
+             "decision": "accept" if accept else "reject",
++            "stage": "holdout" if (holdout is not None and not holdout.get("ok")) else "judge",
+             "speedup": round(primary_gain, 4),
+             "speedups": {k: round(v - 1, 4) for k, v in speedups.items()},
++            "paired_p25": {k: round(v, 4) for k, v in p25_gains.items()},
++            "ci95": ci95,
++            "noise_floor": {k: round(v, 4) for k, v in noise.items()},
++            "holdout": holdout,
+             "memory_regress": round(mem_regress, 4),
+             "memory_delta_mb": round(mem_delta_mb, 1),
+-            "reason": (f"主用例吞吐 {primary_gain:+.2%}，最差用例 {worst_gain:+.2%}，"
+-                       f"显存回退 {mem_regress:+.2%}（{mem_delta_mb:+.0f}MB）"),
+-            "build": build,
+-            "correct": correct,
+-            "files": changed,
+-            "results": [_slim(r) for r in results],
++            "reason": reason,
++            "build": build, "baseline_build": baseline_build,
++            "correct": correct, "files": changed,
++            "results": [_slim(r) for r in ok_results],
+         }
+         if accept:
+             if h.kind == "config":
+                 self._merge_extra(h.payload.get("extra_args") or [])
+-            if base_commit:
+-                msg = f"{h.title} ({h.hid})"
+-                self.best_commit = self.ws.commit_experiment(
+-                    h.hid, msg, allow_empty=False)
++            else:
++                self.accepted_patch_count += 1
++                self._save_best_diff()
+             for r in ok_results:
+                 self.best[r.get("case_tag") or r["tag"]] = r
+             self._save(f"bench_{h.hid}.json",
+-                       json.dumps([_slim(r) for r in ok_results],
+-                                  ensure_ascii=False, indent=2))
++                       json.dumps([_slim(r) for r in ok_results], ensure_ascii=False, indent=2))
+         return outcome
+ 
++    def _merge_extra(self, extra: list[str]) -> None:
++        def pairs(items: list[str]) -> list[tuple[str, list[str]]]:
++            out, i = [], 0
++            while i < len(items):
++                flag, vals, j = items[i], [], i + 1
++                while j < len(items) and not items[j].startswith("--"):
++                    vals.append(items[j])
++                    j += 1
++                out.append((flag, vals))
++                i = j
++            return out
++        incoming = pairs(extra)
++        flags = {f for f, _ in incoming}
++        merged = [(f, v) for f, v in pairs(self.accepted_extra) if f not in flags]
++        merged.extend(incoming)
++        self.accepted_extra = [x for f, v in merged for x in [f, *v]]
++
+     # ---------------- 工具 ----------------
+     def _safe_return(self) -> None:
++        if self._active_diff:
++            try:
++                self.ws.apply_patch(self._active_diff, reverse=True)
++            except Exception:
++                pass
++            self._active_diff = None
++
++    def _save_best_diff(self) -> None:
+         try:
+-            self.ws.git("reset", "--hard", "HEAD")
++            self._save("best_working_tree.diff", self.ws.diff())
+         except Exception:
+             pass
+ 
++    def _report(self) -> dict:
++        return {
++            "run_id": self.run_id,
++            "baseline": {k: _slim(v) for k, v in self.baseline.items()},
++            "best": {k: _slim(v) for k, v in self.best.items()},
++            "best_config": self.accepted_extra, "best_commit": self.best_commit,
++            "best_working_tree_diff": "best_working_tree.diff",
++            "working_tree_dirty": not self.ws.is_clean(),
++            "accepted_patch_count": self.accepted_patch_count,
++            "planner_model": self.cfg.llm.model,
++            "planner_trace_dir": "llm", "persistent_memory": self.memory.path,
++            "rounds": self.rounds, "config": self.cfg.to_dict(),
++        }
++
+     def _save(self, name: str, content: str) -> None:
+         path = os.path.join(self.run_dir, name)
+         os.makedirs(os.path.dirname(path), exist_ok=True)
+@@ -318,6 +585,8 @@ class EvolutionLoop:
+ 
+ def _slim(r: dict) -> dict:
+     keys = ("tag", "case_tag", "batch_size", "input_len", "output_len", "ttft_ms_mean",
+-            "tpot_ms_mean", "decode_tok_s", "total_tok_s", "wall_s_mean",
+-            "gpu_peak_mb", "gpu_util_mean", "correctness_probe", "config", "ok")
++            "ttft_ms_median", "tpot_ms_mean", "tpot_ms_median", "decode_tok_s",
++            "decode_tok_s_median", "decode_tok_s_samples", "total_tok_s", "wall_s_mean",
++            "gpu_peak_mb", "gpu_util_mean", "correctness_probe", "config", "ok",
++            "ab", "ab_baseline", "error")
+     return {k: r.get(k) for k in keys if k in r}
+diff --git a/agent/infinilm_agent/planner.py b/agent/infinilm_agent/planner.py
+index fa654f2..cc7409d 100644
+--- a/agent/infinilm_agent/planner.py
++++ b/agent/infinilm_agent/planner.py
+@@ -7,8 +7,10 @@
+ 
+ from __future__ import annotations
+ 
++import difflib
+ import json
+ import os
++import re
+ import time
+ from dataclasses import dataclass, field, asdict
+ 
+@@ -26,6 +28,7 @@ class Hypothesis:
+     payload: dict = field(default_factory=dict)
+     expected: str = ""
+     risk: str = "low"
++    origin: str = "rule"
+ 
+     def to_dict(self) -> dict:
+         return asdict(self)
+@@ -172,15 +175,21 @@ class Planner:
+     # ---------- 对外 ----------
+     def propose(self, diag: dict, memory_summary: str,
+                 tried: set[str]) -> list[Hypothesis]:
+-        hyps: list[Hypothesis] = []
+         if self.llm.enabled:
+             try:
+                 hyps = self._propose_llm(diag, memory_summary, tried)
++                if hyps:
++                    return hyps
++                raise LLMError("LLM 未返回可执行假设")
+             except (LLMError, ValueError, KeyError) as e:
+-                self._log(f"LLM 规划失败，回退规则策略: {e}")
+-        if not hyps:
+-            hyps = self._propose_rules(diag, tried)
+-        return hyps
++                self._log(f"LLM 规划失败: {e}")
++                if self.cfg.llm.require_success:
++                    raise
++        elif self.cfg.llm.require_success:
++            raise LLMError("require_success=true，但 LLM 未启用")
++        if self.cfg.llm.require_success:
++            raise LLMError("真实 LLM 模式禁止规则回退")
++        return self._propose_rules(diag, tried)
+ 
+     # ---------- 规则策略 ----------
+     def _propose_rules(self, diag: dict, tried: set[str]) -> list[Hypothesis]:
+@@ -224,54 +233,200 @@ class Planner:
+         with open(index, "r", encoding="utf-8") as f:
+             return json.load(f)
+ 
+-    # ---------- LLM 策略 ----------
++    # ---------- LLM 策略：Planner 选题，Coder 看完整源码后生成补丁 ----------
+     def _propose_llm(self, diag: dict, memory_summary: str,
+                      tried: set[str]) -> list[Hypothesis]:
+-        ctx = self._code_context(diag)
+         prompt = _PLAN_PROMPT.format(
+-            diagnosis=json.dumps(diag, ensure_ascii=False, indent=2)[:6000],
+-            code=ctx[:12000],
+-            memory=memory_summary,
++            diagnosis=json.dumps(diag, ensure_ascii=False, indent=2)[:14000],
++            code=self._source_catalog()[:16000],
++            memory=memory_summary[:6000],
+             tried=", ".join(sorted(tried)) or "(无)",
++            max_files=self.cfg.patch_max_files,
++            max_hyps=self.cfg.candidates_per_round,
+         )
+-        text = self.llm.chat(_PLAN_SYSTEM, prompt)
+-        data = parse_json_block(text)
++        data = parse_json_block(self.llm.chat(_PLAN_SYSTEM, prompt))
+         out = []
+-        for i, item in enumerate(data.get("hypotheses", [])[:4]):
++        for i, item in enumerate(data.get("hypotheses", [])[:self.cfg.candidates_per_round]):
+             kind = item.get("kind", "config")
+-            if item.get("id") in tried:
++            raw_id = str(item.get("id") or f"hyp{i+1}")
++            if raw_id in tried or kind not in ("config", "patch"):
+                 continue
+-            h = Hypothesis(
+-                hid=f"L{i+1}_{item.get('id', 'hyp')}",
+-                title=item.get("title", ""),
+-                kind=kind,
+-                rationale=item.get("rationale", ""),
+-                payload=({"extra_args": item.get("extra_args", [])} if kind == "config"
+-                         else {"diff": item.get("diff", ""),
+-                               "files": item.get("files", [])}),
+-                expected=item.get("expected", ""),
+-                risk=item.get("risk", "medium"),
+-            )
+-            if kind == "patch" and not h.payload.get("diff"):
++            args = item.get("extra_args") or []
++            if kind == "config" and (not args or not all(isinstance(a, str) for a in args)):
++                # 空参数假设等于什么都没改，跑一轮只会把噪声当结论。
++                self._log(f"丢弃空参数假设 {raw_id}")
+                 continue
++            hid = f"L{i+1}_{re.sub(r'[^A-Za-z0-9_.-]', '-', raw_id)[:60]}"
++            files = item.get("files") or []
++            if not isinstance(files, list):
++                raise ValueError("hypothesis.files 必须是数组")
++            h = Hypothesis(
++                hid=hid, title=str(item.get("title") or raw_id), kind=kind,
++                rationale=str(item.get("rationale") or ""),
++                payload=({"extra_args": args,
++                          "llm_generated": True} if kind == "config" else {
++                              "files": [str(x) for x in files], "diff": "",
++                              "llm_generated": True}),
++                expected=str(item.get("expected") or ""),
++                risk=str(item.get("risk") or "medium"),
++                origin=self.cfg.llm.model or "openai")
++            if kind == "patch":
++                try:
++                    h.payload["diff"] = self._generate_patch(h, diag)
++                except (LLMError, ValueError, KeyError) as exc:
++                    # 保留失败假设，让闭环在显式 repair 阶段反馈真实错误。
++                    h.payload["generation_error"] = str(exc)
++                    self._log(f"{hid} 初次 Coder 生成失败: {exc}")
+             out.append(h)
+         return out
+ 
+-    def _code_context(self, diag: dict) -> str:
+-        """按瓶颈挑相关文件，抽结构轮廓 + 关键片段，控制 token 体积。"""
+-        wanted: list[str] = []
+-        for b in diag.get("bottlenecks", []):
+-            for rid in b.get("candidates", []):
+-                for r in CODE_RULES:
+-                    if r["id"] == rid:
+-                        wanted.extend(r["files"])
+-        files = list(dict.fromkeys(wanted))[:4]
++    def _generate_patch(self, h: Hypothesis, diag: dict) -> str:
++        files = h.payload.get("files") or []
++        if not files:
++            raise ValueError("patch 假设没有声明源码文件")
++        code = self._full_code_context(files)
++        prompt = _CODE_PROMPT.format(
++            plan=json.dumps({k: v for k, v in h.to_dict().items() if k != "payload"},
++                            ensure_ascii=False, indent=2),
++            diagnosis=json.dumps(diag, ensure_ascii=False, indent=2)[:10000],
++            code=code,
++        )
++        text = self.llm.chat(_CODE_SYSTEM, prompt, temperature=0.1)
++        return self._diff_from_response(text)
++
++    def _diff_from_response(self, text: str) -> str:
++        """优先用模型给的 search/replace 片段确定性生成 diff；再退回原始 diff。"""
++        try:
++            data = parse_json_block(text)
++        except (LLMError, ValueError, KeyError):
++            data = {}
++        if isinstance(data.get("edits"), list) and data["edits"]:
++            return self._diff_from_edits(data["edits"])
++        diff = data.get("diff") or ""
++        if not diff.strip():
++            diff = _extract_raw_diff(text)
++        if not diff.strip():
++            raise ValueError("Coder 输出中没有 edits 或 unified diff")
++        return _normalize_diff(diff) + "\n"
++
++    def _diff_from_edits(self, edits: list[dict]) -> str:
++        """把精确片段替换变成合法 unified diff，避免 8B 模型手写 hunk 头出错。"""
++        by_file: dict[str, list[tuple[str, str]]] = {}
++        for item in edits:
++            if not isinstance(item, dict):
++                raise ValueError("edit 必须是对象")
++            rel = str(item.get("file") or "").strip()
++            search = item.get("search")
++            replace = item.get("replace")
++            if not rel or not isinstance(search, str) or not isinstance(replace, str):
++                raise ValueError("edit 需要 file/search/replace 三个字段")
++            if not search:
++                raise ValueError("edit.search 不能为空")
++            by_file.setdefault(rel, []).append((search, replace))
++        if len(by_file) > self.cfg.patch_max_files:
++            raise ValueError(f"改动文件数超过 {self.cfg.patch_max_files}")
+         chunks = []
+-        for rel in files:
+-            if not self.ws.exists(rel):
++        for rel, pairs in by_file.items():
++            if not rel.startswith(tuple(self.cfg.patch_allowed_roots)):
++                raise ValueError(f"源码路径不在 allowlist: {rel}")
++            if not os.path.isfile(os.path.join(self.ws.root, rel)):
++                raise ValueError(f"源码不存在: {rel}")
++            orig = self.ws.read(rel, max_bytes=200000)
++            new = orig
++            for search, replace in pairs:
++                count = new.count(search)
++                if count != 1:
++                    raise ValueError(f"search 片段在 {rel} 中出现 {count} 次，必须恰好 1 次")
++                new = new.replace(search, replace, 1)
++            if new == orig:
++                raise ValueError(f"{rel} 没有实际改动")
++            body = "".join(difflib.unified_diff(
++                orig.splitlines(True), new.splitlines(True),
++                fromfile=f"a/{rel}", tofile=f"b/{rel}", n=3))
++            if not body.strip():
++                raise ValueError(f"{rel} 生成 diff 为空")
++            chunks.append(f"diff --git a/{rel} b/{rel}\n{body}")
++        return "\n".join(chunks)
++
++    def repair(self, h: Hypothesis, stage: str, feedback: str) -> Hypothesis:
++        """Coder/Judge 反馈环：把 apply/build/correctness 的真实错误交回模型。"""
++        if not h.payload.get("llm_generated"):
++            raise LLMError("只有真实 LLM 假设可以进入 repair")
++        code = (self._full_code_context(h.payload.get("files") or [])
++                if h.kind == "patch" and h.payload.get("files") else self._source_catalog())
++        prompt = _REPAIR_PROMPT.format(
++            stage=stage, feedback=feedback[:10000],
++            hypothesis=json.dumps(h.to_dict(), ensure_ascii=False, indent=2)[:24000],
++            code=code[:50000], max_files=self.cfg.patch_max_files,
++        )
++        text = self.llm.chat(_CODE_SYSTEM, prompt, temperature=0.1)
++        data = {}
++        try:
++            data = parse_json_block(text)
++        except (LLMError, ValueError, KeyError):
++            data = {}
++        if h.kind == "patch":
++            h.payload.pop("generation_error", None)
++            try:
++                h.payload["diff"] = self._diff_from_response(text)
++            except (LLMError, ValueError) as exc:
++                # 与初次生成一致：保留失败结果，交给闭环下一轮 repair 处理。
++                h.payload["generation_error"] = str(exc)
++            if data.get("files"):
++                h.payload["files"] = [str(x) for x in data["files"]]
++        else:
++            # 模型有时直接给裸 JSON 数组 ["--attn", "paged-attn"]，也接受。
++            extra = data.get("extra_args") if isinstance(data, dict) else None
++            if extra is None:
++                start, end = text.find("["), text.rfind("]")
++                if start >= 0 and end > start:
++                    try:
++                        candidate = json.loads(text[start:end + 1])
++                    except ValueError:
++                        candidate = None
++                    if isinstance(candidate, list):
++                        extra = candidate
++            if not isinstance(extra, list):
++                raise LLMError("repair 未返回合法 extra_args")
++            h.payload["extra_args"] = [str(x) for x in extra]
++        h.payload["repair_count"] = h.payload.get("repair_count", 0) + 1
++        if h.kind != "patch":
++            h.payload.pop("generation_error", None)
++        return h
++
++    def _source_catalog(self) -> str:
++        wanted = [rel for rule in CODE_RULES for rel in rule["files"]]
++        model_file = ("csrc/models/qwen3/qwen3_for_causal_lm.cpp"
++                      if "qwen3" in self.cfg.bench.model.lower() else
++                      "csrc/models/qwen2/qwen2_for_causal_lm.cpp")
++        wanted.append(model_file)
++        chunks = []
++        for rel in dict.fromkeys(wanted):
++            path = os.path.join(self.ws.root, rel)
++            if not os.path.isfile(path):
+                 continue
+-            outline = self.ws.file_outline(rel)
+-            chunks.append(f"### {rel}\n{outline}")
++            size = os.path.getsize(path)
++            allowed = rel.startswith(tuple(self.cfg.patch_allowed_roots))
++            patchable = allowed and size <= 50000
++            chunks.append(
++                f"### {rel}\nbytes={size} patchable={str(patchable).lower()}\n"
++                f"{self.ws.file_outline(rel)}")
++        return "\n\n".join(chunks)
++
++    def _full_code_context(self, files: list[str]) -> str:
++        if len(files) > self.cfg.patch_max_files:
++            raise ValueError(f"声明文件数超过 {self.cfg.patch_max_files}")
++        chunks = []
++        for rel in files:
++            if not rel.startswith(tuple(self.cfg.patch_allowed_roots)):
++                raise ValueError(f"源码路径不在 allowlist: {rel}")
++            path = os.path.join(self.ws.root, rel)
++            if not os.path.isfile(path):
++                raise ValueError(f"源码不存在: {rel}")
++            if os.path.getsize(path) > 50000:
++                raise ValueError(f"源码超过 50000 bytes，请改选更聚焦的小文件: {rel}")
++            # 只有未截断的完整文件才交给 Coder，避免凭函数轮廓猜行号。
++            chunks.append(f"### FILE: {rel}\n{self.ws.read(rel, max_bytes=50001)}")
+         return "\n\n".join(chunks)
+ 
+     def _log(self, msg: str) -> None:
+@@ -280,41 +435,145 @@ class Planner:
+             f.write(f"[{time.strftime('%H:%M:%S')}] {msg}\n")
+ 
+ 
+-_PLAN_SYSTEM = """你是 InfiniLM 推理引擎的性能优化专家。你在一个自主进化 Agent 中负责提出优化假设。
+-要求：
+-1. 只提出能被基准测试客观验证的改动；
+-2. 优先低风险、收益明确的方案；
+-3. 若给出代码补丁，必须是可被 `git apply` 应用的 unified diff，且只改动给定文件；
+-4. 每个假设的 rationale 尽量引用相关顶会/系统工作（如 AWQ/Marlin、PagedAttention、
+-   FlashAttention、Chunked Prefill、CUDA Graph、AccelOpt 等）作为依据；
+-5. 参考「历史实验结果」中的 slow→fast 对复用成功经验，避开已被拒绝的方向；
+-6. 严格输出 JSON。"""
+-
+-_PLAN_PROMPT = """## 当前性能诊断
++_PLAN_SYSTEM = """你是 InfiniLM 推理引擎 RSI Agent 的 Planner。必须根据硬件、负载、实测诊断和历史记忆选题。
++优先小、可逆、能客观验证的优化；没有证据时不要声称有收益。严格输出合法 JSON，不输出 Markdown 或注释。"""
++
++_PLAN_PROMPT = """## 硬件、负载与性能诊断
+ {diagnosis}
+ 
+-## 相关代码结构（函数/类签名）
++## 可检索源码目录
++patchable=true 表示下一步可以读取完整文件并修改；patch 只能选这些文件，最多 {max_files} 个。
+ {code}
+ 
+-## 已尝试过的实验
++## 已尝试实验
+ {tried}
+ 
+-## 历史实验结果
++## 变体档案（成功的机制可复用；dead 的不要再提）
+ {memory}
+ 
+-请给出 1-3 个新的优化假设，严格输出：
++## 可选动作表（config 只能从这里取值，且 extra_args 不能为空）
++- decode_overhead / low_gpu_util 明显 → ["--enable-graph"]
++- prefill 慢（长输入 TTFT 高） → ["--chunked-prefill-size", "256"] 或 ["--attn", "flash-attn"]
++- 高并发 bs8 吞吐低、利用率低 → ["--enable-mixed-batching"] 或 ["--max-batch-size", "16"]
++- 短请求无共享前缀、缓存维护是开销 → ["--disable-prefix-caching"]
++- GEMM 权重访存模式不匹配 → ["--pre-transpose"]
++
++规则：
++1. 已在上表之外、或历史记忆中被拒绝的做法不要重复提出；
++2. 若上表动作都已在历史中被拒绝，且存在 patchable=true 的源码文件，请提出 kind=patch 并给出具体 files（只选 1 个文件）；
++3. config 的 extra_args 必须非空；空参数会被直接丢弃。
++
++请给出最多 {max_hyps} 个互相独立、证据充分的新假设（按优先级排序）；harness 会依次做小样本粗筛。
++若只有一个高置信假设，给 1 个即可。patch 此处只选题，不要生成 diff。
++输出格式：
+ {{
+-  "hypotheses": [
+-    {{
+-      "id": "短横线标识",
+-      "title": "一句话标题",
+-      "kind": "config|patch",
+-      "rationale": "为什么这个改动能解决诊断中的瓶颈",
+-      "extra_args": ["--enable-graph"],      // kind=config 时给 harness 参数
+-      "files": ["csrc/..."],                  // kind=patch 时给改动文件
+-      "diff": "diff --git ...",               // kind=patch 时给 unified diff
+-      "expected": "预期指标变化",
+-      "risk": "low|medium|high"
+-    }}
+-  ]
++  "hypotheses": [{{
++    "id": "短横线标识", "title": "一句话标题", "kind": "config|patch",
++    "rationale": "证据与预期机制", "extra_args": [],
++    "files": ["patchable=true 的现有源码文件"],
++    "expected": "预期指标变化", "risk": "low|medium|high"
++  }}]
+ }}"""
++
++_CODE_SYSTEM = """你是 InfiniLM RSI Agent 的 Coder。你根据给定完整源码和真实反馈给出精确的代码替换片段。
++只输出合法 JSON。不得修改评测、Agent、脚本或新增/删除文件。"""
++
++_CODE_PROMPT = """## 已选定假设
++{plan}
++
++## 实测诊断
++{diagnosis}
++
++## 完整源码（未截断，可直接复制片段）
++{code}
++
++不要手写 hunk 行号。改为给出精确的替换片段，由工具生成补丁。严格输出 JSON：
++{{"edits": [{{"file": "csrc/...", "search": "从源码逐字符复制的原片段", "replace": "替换后的片段"}}]}}
++要求：
++- 只改 1 个文件，改动尽量小；
++- search 必须与源码完全一致（含缩进与换行），且在文件中只出现一次；
++- 禁止只改注释、日志文案或空白，必须有可观测的运行时行为变化。"""
++
++_REPAIR_PROMPT = """## Judge 失败阶段
++{stage}
++
++## 真实工具反馈
++{feedback}
++
++## 上一版假设/补丁
++{hypothesis}
++
++## 完整源码或可选源码目录
++{code}
++
++修复失败，而不是解释失败。patch 仍只能改原计划文件且最多 {max_files} 个。
++- patch：输出 JSON {{"edits": [{{"file": "原计划文件", "search": "逐字符复制的原片段", "replace": "新片段"}}]}}，search 必须在文件中唯一；
++- config：只输出 JSON {{"extra_args": ["合法 harness 参数"]}}。
++不要输出 Markdown，不要改 benchmark、Agent 或构建脚本。"""
++
++
++def _extract_raw_diff(text: str) -> str:
++    start = text.find("diff --git ")
++    if start < 0:
++        start = text.find("--- a/")
++    if start < 0:
++        return ""
++    diff = text[start:].strip()
++    if diff.endswith("```"):
++        diff = diff[:-3].rstrip()
++    return _normalize_diff(diff) + "\n"
++
++
++def _normalize_diff(diff: str) -> str:
++    """兼容模型只给 ---/+++ 头、或把换行写成字面 \\n 的两种常见偏差。"""
++    if diff.count("\n") <= 1 and "\\n" in diff:
++        diff = diff.replace("\\n", "\n")
++    if "diff --git " not in diff and "--- a/" in diff:
++        lines = diff.splitlines()
++        out, i = [], 0
++        while i < len(lines):
++            line = lines[i]
++            if line.startswith("--- a/") and i + 1 < len(lines) and lines[i + 1].startswith("+++ b/"):
++                path = line[6:].strip()
++                out.append(f"diff --git a/{path} b/{path}")
++            out.append(line)
++            i += 1
++        diff = "\n".join(out)
++    return diff.rstrip()
++
++
++def validate_config_args(args: list[str]) -> list[str]:
++    """限制 LLM 只能调公开性能参数，不能替换模型或篡改评估输出。"""
++    if not isinstance(args, list) or not all(isinstance(x, str) for x in args):
++        raise ValueError("extra_args 必须是字符串数组")
++    flags = {"--enable-graph", "--pre-transpose", "--disable-prefix-caching",
++             "--enable-mixed-batching"}
++    valued = {"--attn", "--chunked-prefill-size", "--max-batch-size",
++              "--num-blocks", "--block-size"}
++    out, i = [], 0
++    while i < len(args):
++        flag = args[i]
++        if flag in flags:
++            out.append(flag)
++            i += 1
++            continue
++        if flag not in valued or i + 1 >= len(args):
++            raise ValueError(f"禁止或不完整的 harness 参数: {flag}")
++        value = args[i + 1]
++        if value.startswith("--"):
++            raise ValueError(f"参数缺值: {flag}")
++        if flag == "--attn":
++            if value not in ("paged-attn", "flash-attn"):
++                raise ValueError(f"非法 attention 后端: {value}")
++        else:
++            number = int(value)
++            limits = {"--chunked-prefill-size": (0, 8192),
++                      "--max-batch-size": (1, 64),
++                      "--num-blocks": (1, 4096),
++                      "--block-size": (16, 1024)}
++            lo, hi = limits[flag]
++            if not lo <= number <= hi:
++                raise ValueError(f"{flag} 超出安全范围: {number}")
++        out.extend([flag, value])
++        i += 2
++    return out
+diff --git a/agent/infinilm_agent/report.py b/agent/infinilm_agent/report.py
+index f0e84b2..3e82636 100644
+--- a/agent/infinilm_agent/report.py
++++ b/agent/infinilm_agent/report.py
+@@ -17,7 +17,9 @@ def render(summary_path: str, out_path: str) -> str:
+         f"- 已接受配置: `{(' '.join(s.get('best_config') or [])) or '(无)'}`",
+         f"- 迭代轮数: {len(s.get('rounds', []))}",
+         "",
+-        "## 1. 基线性能（原始配置）",
++        "## 1. 基线性能（当前已接受配置）",
++        "",
++        f"基线命令参数: `{(' '.join(s.get('best_config') or [])) or '（原始配置，无额外参数）'}`",
+         "",
+         "| 用例 | TTFT(ms) | TPOT(ms) | decode tok/s | 总吞吐 tok/s | 显存(MB) |",
+         "| --- | --- | --- | --- | --- | --- |",
+@@ -53,22 +55,24 @@ def render(summary_path: str, out_path: str) -> str:
+     for rnd in s.get("rounds", []):
+         lines.append(f"### Round {rnd['round']}")
+         lines.append("")
+-        lines.append("| 实验 | 方案 | 类型 | 结论 | 主用例吞吐变化 | 说明 |")
+-        lines.append("| --- | --- | --- | --- | --- | --- |")
++        lines.append("| 实验 | 方案 | 类型 | 阶段 | 结论 | 主用例吞吐变化 | 说明 |")
++        lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+         for item in rnd.get("hypotheses", []):
+             h = item.get("hypothesis", {})
+             sp = item.get("speedup")
+             sp_s = "-" if sp is None else f"{sp:+.2%}"
+             lines.append(f"| {h.get('hid')} | {h.get('title')} | {h.get('kind')} | "
+-                         f"{item.get('decision')} | {sp_s} | "
+-                         f"{str(item.get('reason', ''))[:80]} |")
++                         f"{item.get('stage')} | {item.get('decision')} | {sp_s} | "
++                         f"{str(item.get('reason', ''))[:110]} |")
+         lines.append("")
+ 
+     lines += [
+         "## 4. 结论",
+         "",
+-        "接受标准：主用例 decode 吞吐提升 ≥3%、任一用例回退不超 2%、"
+-        "显存不出现实质回退。被接受的优化以配置/提交形式沉淀，"
++        "接受标准：主用例 decode 吞吐提升 ≥ max(3%, 2×测量噪声)，"
++        "bootstrap 95% 下界 > 0，成对 p25 ≥ 0，最差用例回退 ≤ 2%，"
++        "显存不出现实质回退；搜索集通过后还必须在未参与筛选的留出负载上不退化。"
++        "被接受的优化以配置/提交形式沉淀，"
+         "逐条实验的补丁、构建日志、基准 JSON 与规划记录都在本 run 目录下，"
+         "可用 `agent/configs/*.json` 复现。",
+     ]
+diff --git a/agent/infinilm_agent/tools.py b/agent/infinilm_agent/tools.py
+index c636556..70bacc0 100644
+--- a/agent/infinilm_agent/tools.py
++++ b/agent/infinilm_agent/tools.py
+@@ -5,11 +5,15 @@
+ 
+ from __future__ import annotations
+ 
++import csv
+ import json
+ import os
++import random
+ import re
+ import statistics
+ import time
++import platform
++import shutil
+ 
+ from .config import AgentConfig
+ from .env import LocalRunner
+@@ -25,12 +29,46 @@ class ToolBox:
+             "LD_LIBRARY_PATH": f"{cfg.infini_root}/lib:" + os.environ.get("LD_LIBRARY_PATH", ""),
+             "PIP_INDEX_URL": "https://mirrors.aliyun.com/pypi/simple/",
+             "PYTHONUNBUFFERED": "1",
++            "JOBS": str(cfg.build.jobs),
+         }
+         self.sh = LocalRunner(cfg.workdir, env=env)
+ 
+     def logs(self, name: str) -> str:
+         return os.path.join(self.run_dir, "logs", name)
+ 
++    # ---------------- 硬件与工作负载环境 ----------------
++    def hardware(self) -> dict:
++        gpu = self.sh.run([
++            "nvidia-smi",
++            "--query-gpu=name,memory.total,memory.free,driver_version",
++            "--format=csv,noheader,nounits"], timeout=20)
++        memory_mb = None
++        if os.path.isfile("/proc/meminfo"):
++            with open("/proc/meminfo", "r", encoding="utf-8") as f:
++                for line in f:
++                    if line.startswith("MemTotal:"):
++                        memory_mb = int(line.split()[1]) // 1024
++                        break
++        disk = shutil.disk_usage(self.cfg.workdir)
++        model_config = {}
++        config_path = os.path.join(self.cfg.bench.model, "config.json")
++        if os.path.isfile(config_path):
++            with open(config_path, "r", encoding="utf-8") as f:
++                raw = json.load(f)
++            for key in ("model_type", "num_hidden_layers", "hidden_size",
++                        "num_attention_heads", "num_key_value_heads", "torch_dtype"):
++                if key in raw:
++                    model_config[key] = raw[key]
++        return {
++            "platform": platform.platform(), "cpu_count": os.cpu_count(),
++            "memory_mb": memory_mb,
++            "disk_free_gb": round(disk.free / 1e9, 2),
++            "gpu_raw": gpu.out.strip(), "gpu_query_ok": gpu.ok,
++            "target_model": self.cfg.bench.model, "target_model_config": model_config,
++            "planner_model": self.cfg.llm.server_model or self.cfg.llm.model,
++            "single_gpu_sequential_planner": self.cfg.llm.managed_server,
++        }
++
+     # ---------------- 构建 ----------------
+     def build(self, timeout: int | None = None) -> dict:
+         script = os.path.join(self.cfg.workdir, self.cfg.build.script)
+@@ -59,7 +97,8 @@ class ToolBox:
+         }
+ 
+     # ---------------- 基准 ----------------
+-    def bench(self, tag: str, case: dict, extra: list[str] | None = None) -> dict:
++    def bench(self, tag: str, case: dict, extra: list[str] | None = None,
++              repeat: int | None = None) -> dict:
+         full_tag = f"{tag}_{case['tag']}"
+         out = os.path.join(self.run_dir, "bench", f"{full_tag}.json")
+         args = [
+@@ -70,7 +109,7 @@ class ToolBox:
+             "--batch-size", str(case["batch_size"]),
+             "--input-len", str(case["input_len"]),
+             "--output-len", str(case["output_len"]),
+-            "--repeat", str(self.cfg.bench.repeat),
++            "--repeat", str(self.cfg.bench.repeat if repeat is None else repeat),
+             "--warmup", str(self.cfg.bench.warmup),
+             "--tag", full_tag,
+             "--out", out,
+@@ -90,8 +129,46 @@ class ToolBox:
+         data["ok"] = True
+         return data
+ 
+-    def bench_all(self, tag: str, extra: list[str] | None = None) -> list[dict]:
+-        return [self.bench(tag, c, extra) for c in self.cfg.bench.cases]
++    def bench_all(self, tag: str, extra: list[str] | None = None,
++                  cases: list[dict] | None = None) -> list[dict]:
++        return [self.bench(tag, c, extra) for c in (cases or self.cfg.bench.cases)]
++
++    def paired_all(self, tag: str, extra: list[str] | None = None,
++                   baseline: "ToolBox | None" = None,
++                   baseline_extra: list[str] | None = None,
++                   repeat: int | None = None,
++                   cases: list[dict] | None = None) -> list[dict]:
++        base = baseline or self
++        return [self.paired(tag, case, extra, base, baseline_extra, repeat=repeat)
++                for case in (cases or self.cfg.bench.cases)]
++
++    def paired(self, tag: str, case: dict, extra: list[str] | None,
++               baseline: "ToolBox", baseline_extra: list[str] | None,
++               repeat: int | None = None) -> dict:
++        """候选与当前最佳版本在独立进程中交错测量，交换先后顺序。"""
++        base_samples, cand_samples, raw_tags = [], [], []
++        for i in range(repeat or self.cfg.bench.ab_repeat):
++            jobs = [("base", baseline, baseline_extra),
++                    ("candidate", self, extra)]
++            if i % 2:
++                jobs.reverse()
++            for role, tools, args in jobs:
++                run_tag = f"{tag}_{case['tag']}_{role}{i}"
++                result = tools.bench(run_tag, case, args, repeat=1)
++                if not result.get("ok"):
++                    return {"tag": f"{tag}_{case['tag']}", "case_tag": case["tag"],
++                            "ok": False, "error": f"{role}: {result.get('error')}"}
++                raw_tags.append(run_tag)
++                (base_samples if role == "base" else cand_samples).append(result)
++        candidate = _summarize_samples(cand_samples)
++        base = _summarize_samples(base_samples)
++        candidate.update({
++            "tag": f"{tag}_{case['tag']}", "case": case["tag"],
++            "case_tag": case["tag"], "ok": True,
++            "ab": _compare_samples(base_samples, cand_samples, raw_tags),
++            "ab_baseline": base,
++        })
++        return candidate
+ 
+     # ---------------- Profiling ----------------
+     def profile(self, case: dict, seconds: int = 60) -> dict:
+@@ -107,7 +184,7 @@ class ToolBox:
+                 "--batch-size", str(case["batch_size"]),
+                 "--input-len", str(case["input_len"]),
+                 "--output-len", str(case["output_len"]),
+-                "--repeat", "1", "--warmup", "1",
++                "--repeat", "1", "--warmup", "1", "--profile-range",
+                 "--out", os.path.join(self.run_dir, "prof", f"{case['tag']}.json"),
+             ]
+             r = self.sh.run(args, timeout=1200,
+@@ -133,17 +210,18 @@ class ToolBox:
+         if not r.ok:
+             return []
+         rows = []
+-        for line in r.out.splitlines():
+-            parts = [p.strip() for p in line.split(",")]
++        for parts in csv.reader(r.out.splitlines()):
++            parts = [p.strip() for p in parts]
+             if len(parts) < 3 or parts[0].startswith("Time"):
+                 continue
+             m = re.match(r"([\d.]+)", parts[0])
+             if not m:
+                 continue
++            total_ns = _num(parts[1])
+             rows.append({"time_pct": float(m.group(1)),
+-                         "total_ms": _num(parts[1]),
++                         "total_ms": total_ns / 1e6 if total_ns is not None else None,
+                          "count": _num(parts[2]),
+-                         "name": parts[-1][:90]})
++                         "name": parts[-1][:160]})
+         return rows[:15]
+ 
+     def _has(self, exe: str) -> bool:
+@@ -154,18 +232,19 @@ class ToolBox:
+         return self._cache[exe]
+ 
+     # ---------------- 正确性 ----------------
+-    def correctness(self, tag: str, reference: str | None = None) -> dict:
++    def correctness(self, tag: str, reference: str | None = None,
++                    extra: list[str] | None = None) -> dict:
+         """贪心解码固定提示词；给出 reference 时逐 token 与基线比对。
+ 
+-        判定口径：每条用例取公共前缀长度 / 较短输出长度，要求最差用例
+-        >= 0.5 且均值 >= 0.9（bf16 数值微扰可能改变个别 argmax，但不允许
+-        输出整体跑偏）。
++        判定口径：每条用例必须与基线至少有 correctness_prefix 个逐 token
++        一致的输出前缀；不能用平均相似度掩盖单个用例跑偏。
+         """
+         out = os.path.join(self.run_dir, "correct", f"{tag}.json")
+         r = self.sh.run(
+             [self.cfg.python, "bench/correctness.py",
+              "--model", self.cfg.bench.model,
+-             "--out", out],
++             "--device", self.cfg.bench.device, "--dtype", self.cfg.bench.dtype,
++             "--out", out, *(extra or [])],
+             timeout=900, log_path=self.logs(f"correct_{tag}.log"))
+         if not r.ok or not os.path.isfile(out):
+             return {"ok": False, "error": r.tail(20)}
+@@ -174,7 +253,7 @@ class ToolBox:
+         if reference and os.path.isfile(reference):
+             with open(reference, "r", encoding="utf-8") as f:
+                 ref = json.load(f)
+-            ratios = []
++            ratios, prefixes = [], []
+             for cur, base in zip(data.get("cases", []), ref.get("cases", [])):
+                 cur_ids, base_ids = cur.get("token_ids", []), base.get("token_ids", [])
+                 common = 0
+@@ -182,10 +261,16 @@ class ToolBox:
+                     if a != b:
+                         break
+                     common += 1
++                prefixes.append(common)
+                 ratios.append(common / max(1, min(len(cur_ids), len(base_ids))))
+             if ratios:
++                required = self.cfg.thresholds.correctness_prefix
+                 data["reference_match"] = [round(x, 3) for x in ratios]
+-                data["ok"] = min(ratios) >= 0.5 and statistics.fmean(ratios) >= 0.9
++                data["common_prefixes"] = prefixes
++                data["required_prefix"] = required
++                data["ok"] = all(x >= required for x in prefixes)
++                if not data["ok"]:
++                    data["error"] = f"逐 token 公共前缀 {prefixes}，要求每条 >= {required}"
+             else:
+                 data["ok"] = False
+                 data["error"] = "正确性输出为空"
+@@ -194,6 +279,92 @@ class ToolBox:
+         return data
+ 
+ 
++def _sample_value(result: dict, key: str) -> float | None:
++    samples = result.get("run_samples") or []
++    if samples:
++        return samples[0].get(key)
++    return result.get(key)
++
++
++def _summarize_samples(results: list[dict]) -> dict:
++    decode = [_sample_value(r, "decode_tok_s") for r in results]
++    tpot = [_sample_value(r, "tpot_ms") for r in results]
++    ttft = [_sample_value(r, "ttft_ms") for r in results]
++    total = [_sample_value(r, "total_tok_s") for r in results]
++    decode = [x for x in decode if x is not None]
++    tpot = [x for x in tpot if x is not None]
++    ttft = [x for x in ttft if x is not None]
++    total = [x for x in total if x is not None]
++    last = results[-1]
++    return {
++        "batch_size": last.get("batch_size"), "input_len": last.get("input_len"),
++        "output_len": last.get("output_len"), "config": last.get("config"),
++        "decode_tok_s": statistics.fmean(decode) if decode else None,
++        "decode_tok_s_median": statistics.median(decode) if decode else None,
++        "decode_tok_s_samples": decode,
++        "tpot_ms_mean": statistics.fmean(tpot) if tpot else None,
++        "tpot_ms_median": statistics.median(tpot) if tpot else None,
++        "ttft_ms_mean": statistics.fmean(ttft) if ttft else None,
++        "ttft_ms_median": statistics.median(ttft) if ttft else None,
++        "total_tok_s": statistics.fmean(total) if total else None,
++        "wall_s_mean": statistics.fmean(
++            [_sample_value(r, "wall_s") for r in results]) if results else None,
++        "gpu_peak_mb": max((r.get("gpu_peak_mb") or 0 for r in results), default=0),
++        "gpu_util_mean": statistics.fmean(
++            [r["gpu_util_mean"] for r in results if r.get("gpu_util_mean") is not None])
++            if any(r.get("gpu_util_mean") is not None for r in results) else None,
++        "correctness_probe": last.get("correctness_probe"),
++    }
++
++
++def _compare_samples(base_results: list[dict], cand_results: list[dict],
++                     raw_tags: list[str]) -> dict:
++    base = [_sample_value(r, "decode_tok_s") for r in base_results]
++    cand = [_sample_value(r, "decode_tok_s") for r in cand_results]
++    if not all(base) or not all(cand):
++        return {"ok": False, "error": "A/B decode samples missing", "raw_tags": raw_tags}
++    pairs = [c / b for b, c in zip(base, cand)]
++    gains = [x - 1 for x in pairs]
++    base_med, cand_med = statistics.median(base), statistics.median(cand)
++    base_mad = statistics.median(abs(x - base_med) for x in base) / base_med
++    cand_mad = statistics.median(abs(x - cand_med) for x in cand) / cand_med
++    return {
++        "ok": True, "raw_tags": raw_tags,
++        "baseline_samples": base, "candidate_samples": cand,
++        "paired_speedups": pairs,
++        "median_speedup": cand_med / base_med,
++        "p25_gain": _quantile(gains, 0.25), "p75_gain": _quantile(gains, 0.75),
++        "ci95_gain": _bootstrap_ci(gains),
++        "noise_floor": max(base_mad, cand_mad),
++        "baseline_mad": base_mad, "candidate_mad": cand_mad,
++        "order": "base-first on even pairs, candidate-first on odd pairs",
++        "processes": "independent; one measured run per process",
++    }
++
++
++def _bootstrap_ci(values: list[float], iters: int = 2000,
++                  alpha: float = 0.05) -> list[float]:
++    """成对增益的 bootstrap 置信区间；固定种子保证可复现。"""
++    if len(values) < 2:
++        return [values[0], values[0]] if values else [0.0, 0.0]
++    rng = random.Random(0)
++    means = []
++    for _ in range(iters):
++        means.append(statistics.fmean(rng.choice(values) for _ in values))
++    means.sort()
++    return [_quantile(means, alpha / 2), _quantile(means, 1 - alpha / 2)]
++
++
++def _quantile(values: list[float], q: float) -> float:
++    ordered = sorted(values)
++    if len(ordered) == 1:
++        return ordered[0]
++    pos = (len(ordered) - 1) * q
++    lo = int(pos)
++    hi = min(lo + 1, len(ordered) - 1)
++    return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
++
++
+ def _num(s: str):
+     try:
+         return float(s.replace(",", ""))
+diff --git a/agent/infinilm_agent/workspace.py b/agent/infinilm_agent/workspace.py
+index 5f448e9..8e2fea8 100644
+--- a/agent/infinilm_agent/workspace.py
++++ b/agent/infinilm_agent/workspace.py
+@@ -54,21 +54,49 @@ class Workspace:
+         return os.path.exists(os.path.join(self.root, rel))
+ 
+     # ---------- 补丁 ----------
+-    def apply_patch(self, diff: str) -> tuple[bool, str]:
+-        """应用 unified diff。返回 (是否成功, 说明)。"""
++    def validate_patch(self, diff: str, expected_files: list[str] | None = None,
++                       allowed_roots: list[str] | None = None,
++                       max_files: int = 1) -> list[str]:
++        """在写工作区前校验 LLM diff 的路径、文件类型和声明范围。"""
++        files = patch_files(diff)
++        if not files:
++            raise ValueError("补丁为空或不是标准 diff --git unified diff")
++        if len(files) > max_files:
++            raise ValueError(f"补丁改动 {len(files)} 个文件，超过上限 {max_files}")
++        roots = tuple(allowed_roots or ["csrc/", "python/infinilm/"])
++        for rel in files:
++            if (rel.startswith(("/", "../")) or "/../" in rel
++                    or not rel.startswith(roots)):
++                raise ValueError(f"补丁路径越权: {rel}")
++            if not rel.endswith((".c", ".cc", ".cpp", ".cu", ".cuh", ".h", ".hpp", ".py")):
++                raise ValueError(f"不允许修改的文件类型: {rel}")
++            if not os.path.isfile(os.path.join(self.root, rel)):
++                raise ValueError(f"只允许修改现有文件: {rel}")
++        if expected_files is not None and set(files) != set(expected_files):
++            raise ValueError(f"补丁文件 {files} 与计划声明 {expected_files} 不一致")
++        for forbidden in ("GIT binary patch", "Binary files ", "new file mode",
++                          "deleted file mode", "old mode", "new mode",
++                          "Submodule ", "rename from ", "rename to "):
++            if forbidden in diff:
++                raise ValueError(f"补丁含禁止操作: {forbidden.strip()}")
++        return files
++
++    def apply_patch(self, diff: str, check_only: bool = False,
++                    reverse: bool = False) -> tuple[bool, str]:
++        """应用 unified diff；不做 3-way 猜测，失败信息交给 Coder 修复。"""
+         if not diff.strip():
+             return False, "empty patch"
+         tmp = os.path.join(self.root, ".agent_patch.diff")
+-        with open(tmp, "w", encoding="utf-8") as f:
++        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+             f.write(diff if diff.endswith("\n") else diff + "\n")
+         try:
+-            r = self.sh.run(["git", "apply", "--whitespace=nowarn", tmp])
+-            if not r.ok:
+-                # 退化尝试 3-way
+-                r2 = self.sh.run(["git", "apply", "--3way", tmp])
+-                if not r2.ok:
+-                    return False, r.tail(40)
+-            return True, "applied"
++            args = ["git", "apply", "--whitespace=nowarn"]
++            if check_only:
++                args.append("--check")
++            if reverse:
++                args.append("--reverse")
++            r = self.sh.run([*args, tmp])
++            return (True, "checked" if check_only else "applied") if r.ok else (False, r.tail(40))
+         finally:
+             if os.path.exists(tmp):
+                 os.remove(tmp)
+@@ -144,3 +172,19 @@ class Workspace:
+         out = [f"{i+1}: {ln.rstrip()}" for i, ln in enumerate(text.splitlines())
+                if pat.match(ln)]
+         return "\n".join(out[:120])
++
++
++def patch_files(diff: str) -> list[str]:
++    """提取标准 git diff 的修改路径；拒绝引用、重命名和特殊路径。"""
++    files: list[str] = []
++    for line in diff.splitlines():
++        if not line.startswith("diff --git "):
++            continue
++        m = re.fullmatch(r"diff --git a/(\S+) b/(\S+)", line.strip())
++        if not m or m.group(1) != m.group(2):
++            raise ValueError(f"无法安全解析 diff 行: {line[:160]}")
++        rel = m.group(1)
++        if rel == "/dev/null" or "\\" in rel or "\x00" in rel:
++            raise ValueError(f"非法补丁路径: {rel}")
++        files.append(rel)
++    return list(dict.fromkeys(files))
+diff --git a/bench/correctness.py b/bench/correctness.py
+index 732eb70..8bf4e0d 100644
+--- a/bench/correctness.py
++++ b/bench/correctness.py
+@@ -54,6 +54,15 @@ def main():
+     ap.add_argument("--device", default="cuda")
+     ap.add_argument("--dtype", default="bfloat16")
+     ap.add_argument("--max-tokens", type=int, default=32)
++    ap.add_argument("--num-blocks", type=int, default=512)
++    ap.add_argument("--block-size", type=int, default=256)
++    ap.add_argument("--max-batch-size", type=int, default=4)
++    ap.add_argument("--enable-graph", action="store_true")
++    ap.add_argument("--attn", default="paged-attn")
++    ap.add_argument("--pre-transpose", action="store_true")
++    ap.add_argument("--disable-prefix-caching", action="store_true")
++    ap.add_argument("--chunked-prefill-size", type=int, default=0)
++    ap.add_argument("--enable-mixed-batching", action="store_true")
+     ap.add_argument("--out", default=None)
+     args = ap.parse_args()
+ 
+@@ -61,9 +70,13 @@ def main():
+     tokenizer = processor.get_tokenizer()
+     llm = LLM(
+         model_path=args.model, device=args.device, dtype=args.dtype,
+-        tensor_parallel_size=1, cache_type="paged", max_batch_size=4,
+-        max_tokens=args.max_tokens, num_blocks=512, block_size=256,
+-        temperature=0.0, top_p=1.0, top_k=1, attn_backend="paged-attn",
++        tensor_parallel_size=1, cache_type="paged", max_batch_size=args.max_batch_size,
++        max_tokens=args.max_tokens, num_blocks=args.num_blocks, block_size=args.block_size,
++        temperature=0.0, top_p=1.0, top_k=1, attn_backend=args.attn,
++        enable_graph=args.enable_graph, pre_transpose=args.pre_transpose,
++        enable_prefix_caching=not args.disable_prefix_caching,
++        chunked_prefill_size=args.chunked_prefill_size,
++        enable_mixed_batching=args.enable_mixed_batching,
+     )
+     cases = []
+     for p in PROMPTS:
+diff --git a/bench/harness.py b/bench/harness.py
+index 7684fa0..67d3da9 100644
+--- a/bench/harness.py
++++ b/bench/harness.py
+@@ -165,6 +165,8 @@ def main():
+                     help="Eagle draft 模型路径，启用投机解码")
+     ap.add_argument("--num-draft-tokens", type=int, default=4)
+     ap.add_argument("--tag", default="baseline")
++    ap.add_argument("--profile-range", action="store_true",
++                    help="用 cudaProfilerApi 限定 nsys 只采集测量区间")
+     ap.add_argument("--out", default=None)
+     args = ap.parse_args()
+ 
+@@ -200,14 +202,21 @@ def main():
+         run_once(llm, prompt_ids, args.batch_size, min(args.output_len, 16),
+                  args.temperature, args.top_k, args.top_p)
+ 
++    if args.profile_range:
++        import torch
++        torch.cuda.profiler.start()
+     sampler = GpuSampler()
+     sampler.start()
+-    runs = [
+-        run_once(llm, prompt_ids, args.batch_size, args.output_len,
+-                 args.temperature, args.top_k, args.top_p)
+-        for _ in range(args.repeat)
+-    ]
+-    sampler.stop()
++    try:
++        runs = [
++            run_once(llm, prompt_ids, args.batch_size, args.output_len,
++                     args.temperature, args.top_k, args.top_p)
++            for _ in range(args.repeat)
++        ]
++    finally:
++        sampler.stop()
++        if args.profile_range:
++            torch.cuda.profiler.stop()
+     llm.close()
+ 
+     ttfts = [r["ttft_ms"] for r in runs]
+@@ -217,6 +226,23 @@ def main():
+     total_tokens = sum(tokens)
+     total_time = sum(totals)
+ 
++    run_samples = []
++    for i, r in enumerate(runs):
++        tpot = r["decode_step_ms_mean"]
++        run_samples.append({
++            "index": i,
++            "ttft_ms": r["ttft_ms"],
++            "tpot_ms": tpot,
++            "decode_tok_s": (1000.0 / tpot * args.batch_size) if tpot else None,
++            "total_tok_s": r["decode_tokens"] / r["total_s"],
++            "wall_s": r["total_s"],
++        })
++    decode_samples = [r["decode_tok_s"] for r in run_samples if r["decode_tok_s"]]
++    tpot_samples = [r["tpot_ms"] for r in run_samples if r["tpot_ms"]]
++    dec_median = statistics.median(dec) if dec else None
++    dec_mad = (statistics.median([abs(x - dec_median) for x in dec])
++               if dec else None)
++
+     result = {
+         "tag": args.tag,
+         "model": os.path.basename(args.model.rstrip("/")),
+@@ -240,6 +266,15 @@ def main():
+         "ttft_ms_mean": statistics.fmean(ttfts),
+         "tpot_ms_mean": statistics.fmean(dec) if dec else None,
+         "decode_tok_s": 1000.0 / statistics.fmean(dec) * args.batch_size if dec else None,
++        "decode_tok_s_median": statistics.median(decode_samples) if decode_samples else None,
++        "decode_tok_s_samples": decode_samples,
++        "decode_tok_s_mad": (statistics.median(
++            [abs(x - statistics.median(decode_samples)) for x in decode_samples])
++            if decode_samples else None),
++        "ttft_ms_median": statistics.median(ttfts),
++        "tpot_ms_median": statistics.median(tpot_samples) if tpot_samples else None,
++        "tpot_ms_mad": dec_mad,
++        "run_samples": run_samples,
+         "total_tok_s": total_tokens / total_time,
+         "wall_s_mean": statistics.fmean(totals),
+         "gpu_peak_mb": sampler.peak_mb,
+diff --git a/scripts/bench_compare.sh b/scripts/bench_compare.sh
+index e38466c..62a3814 100644
+--- a/scripts/bench_compare.sh
++++ b/scripts/bench_compare.sh
+@@ -1,43 +1,90 @@
+ #!/usr/bin/env bash
+-# 基线 vs 优化配置 对照基准。
++# 多配置对照基准：系统比较 bf16 基线、CUDA Graph、Graph+max_batch、W4 量化、W4+Graph。
+ # 用法: bash scripts/bench_compare.sh [输出目录]
+-# 环境变量: MODEL(默认 /data/models/Qwen2.5-0.5B-Instruct), REPEAT(默认 5)
++# 环境变量:
++#   MODEL       默认 /data/models/Qwen2.5-0.5B-Instruct
++#   QUANT_MODEL 默认 /data/models/Qwen2.5-0.5B-Instruct-GPTQ-Int4
++#   REPEAT      默认 5（取值中位数更稳）
++#   PYTHON      默认 python3
++# 输出: <out>/<config>/<case>.json + <out>/compare.md
+ set -euo pipefail
+ 
+ MODEL="${MODEL:-/data/models/Qwen2.5-0.5B-Instruct}"
++QUANT_MODEL="${QUANT_MODEL:-/data/models/Qwen2.5-0.5B-Instruct-GPTQ-Int4}"
+ REPEAT="${REPEAT:-5}"
+ OUT="${1:-bench_results}"
+ PY="${PYTHON:-python3}"
+-export LD_LIBRARY_PATH="${INFINI_ROOT:-/data/infini}/lib:${LD_LIBRARY_PATH:-}"
+ 
+-mkdir -p "$OUT/baseline" "$OUT/optimized"
++export INFINI_ROOT="${INFINI_ROOT:-/data/infini}"
++export LD_LIBRARY_PATH="${INFINI_ROOT}/lib:${LD_LIBRARY_PATH:-}"
++export PYTHONPATH="${PWD}/python:${PYTHONPATH:-}"
++
++mkdir -p "$OUT"
+ CASES=("1 128 128 bs1" "8 128 128 bs8" "1 1024 64 prefill")
+ 
+-for variant in baseline optimized; do
+-  extra=""
+-  [ "$variant" = "optimized" ] && extra="--enable-graph"
++# 配置矩阵: "name|model|extra_args"（extra 会按空格拆成独立参数）
++CONFIGS=(
++  "bf16|${MODEL}|"
++  "bf16_graph|${MODEL}|--enable-graph"
++  "bf16_graph_maxbs16|${MODEL}|--enable-graph --max-batch-size 16"
++  "w4|${QUANT_MODEL}|"
++  "w4_graph|${QUANT_MODEL}|--enable-graph"
++)
++
++for cfg in "${CONFIGS[@]}"; do
++  IFS='|' read -r name model extra <<< "$cfg"
++  mkdir -p "$OUT/$name"
+   for c in "${CASES[@]}"; do
+     set -- $c
+-    "$PY" bench/harness.py --model "$MODEL" --device cuda --dtype bfloat16 \
++    echo "[$name] case=$4 bs=$1 in=$2 out=$3 ..."
++    # shellcheck disable=SC2086
++    "$PY" bench/harness.py --model "$model" --device cuda --dtype bfloat16 \
+       --batch-size "$1" --input-len "$2" --output-len "$3" \
+-      --repeat "$REPEAT" --warmup 1 --tag "${variant}_$4" \
+-      --out "$OUT/$variant/$4.json" $extra > "$OUT/$variant/$4.log" 2>&1
++      --repeat "$REPEAT" --warmup 1 --tag "${name}_$4" \
++      --out "$OUT/$name/$4.json" $extra > "$OUT/$name/$4.log" 2>&1 \
++      || echo "  WARN: $name/$4 失败，详见 $OUT/$name/$4.log"
+   done
+ done
+ 
+-"$PY" - "$OUT" <<'PY'
++"$PY" - "$OUT" "$REPEAT" <<'PY'
+ import json, os, sys
+-out = sys.argv[1]
+-rows = ["| 用例 | 基线 decode tok/s | 优化 decode tok/s | 提升 | 基线显存(MB) | 优化显存(MB) |",
+-        "| --- | --- | --- | --- | --- | --- |"]
+-for tag in ("bs1", "bs8", "prefill"):
+-    b = json.load(open(os.path.join(out, "baseline", tag + ".json")))
+-    o = json.load(open(os.path.join(out, "optimized", tag + ".json")))
+-    gain = o["decode_tok_s"] / b["decode_tok_s"] - 1
+-    rows.append(f"| {tag} | {b['decode_tok_s']:.1f} | {o['decode_tok_s']:.1f} | "
+-                f"{gain:+.2%} | {b['gpu_peak_mb']} | {o['gpu_peak_mb']} |")
++out, repeat = sys.argv[1], sys.argv[2]
++configs = sorted(d for d in os.listdir(out)
++                 if os.path.isdir(os.path.join(out, d)))
++cases = ["bs1", "bs8", "prefill"]
++data = {}
++for cfg in configs:
++    data[cfg] = {}
++    for c in cases:
++        p = os.path.join(out, cfg, c + ".json")
++        if os.path.isfile(p):
++            try:
++                data[cfg][c] = json.load(open(p))
++            except Exception:
++                pass
++base = data.get("bf16", {})
++hdr = ("| 配置 | " + " | ".join(f"{c} tok/s" for c in cases)
++       + " | " + " | ".join(f"{c} 显存MB" for c in cases) + " |")
++sep = "|" + "---|" * (1 + 2 * len(cases))
++rows = [hdr, sep]
++for cfg in configs:
++    cells = [cfg]
++    for c in cases:
++        v = data[cfg].get(c)
++        if v and v.get("decode_tok_s"):
++            b = base.get(c, {}).get("decode_tok_s")
++            gain = f" ({v['decode_tok_s'] / b - 1:+.1%})" if b else ""
++            cells.append(f"{v['decode_tok_s']:.1f}{gain}")
++        else:
++            cells.append("-")
++    for c in cases:
++        v = data[cfg].get(c)
++        cells.append(f"{v['gpu_peak_mb']:.0f}" if v and v.get("gpu_peak_mb") else "-")
++    rows.append("| " + " | ".join(cells) + " |")
+ table = "\n".join(rows)
+-open(os.path.join(out, "compare.md"), "w", encoding="utf-8").write(
+-    "# 基线 vs CUDA Graph 优化\n\n" + table + "\n")
++md = (f"# 多配置对照（repeat={repeat}）\n\n"
++      "提升百分比相对 bf16 基线。显存为峰值 GPU 占用。\n\n" + table + "\n")
++open(os.path.join(out, "compare.md"), "w", encoding="utf-8").write(md)
+ print(table)
+ PY
++echo "对比表已写入 $OUT/compare.md"

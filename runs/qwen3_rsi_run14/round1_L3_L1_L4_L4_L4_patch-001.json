@@ -1,0 +1,5 @@
+{
+  "decision": "reject",
+  "stage": "generate",
+  "reason": "修复失败: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/layers/rotary_embedding/rope.cpp"
+}

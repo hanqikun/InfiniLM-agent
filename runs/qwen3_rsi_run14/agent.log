@@ -1,0 +1,20 @@
+[14:49:38] run_id=qwen3_rsi_run14 workdir=/data/work/InfiniLM-agent
+[14:49:38] 测量基线（已接受配置: --enable-graph）…
+[14:49:59] ===== Round 1 =====
+[14:50:16] [L1_L1_L1_L1_decode_overhead-001] 启用 CUDA 图以减少 decode 固定开销 (config, origin=Qwen3-8B)
+[14:50:16] [L2_L3_L3_quant_opportunity-001] 启用 W4 权重量化以减少权重带宽压力 (patch, origin=Qwen3-8B)
+[14:50:16] [L2_L3_L3_quant_opportunity-001] generate 失败，请求 Qwen 修复: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/models/qwen2/qwen2_for_causal_lm.cpp
+[14:50:22] [L3_L1_L4_L4_L4_patch-001] 优化 Rotary Embedding 的内存带宽效率 (patch, origin=Qwen3-8B)
+[14:50:22] [L3_L1_L4_L4_L4_patch-001] generate 失败，请求 Qwen 修复: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/layers/rotary_embedding/rope.cpp
+[14:50:29] ===== Round 2 =====
+[14:50:48] [L1_L1_L2_L3_decode_overhead-002] 启用 launch_amp 以减少 decode 固定开销 (config, origin=Qwen3-8B)
+[14:51:02] [L2_L4_L5_L6_quant_opportunity-002] 启用 kv_cache_int8 以减少内存带宽压力 (config, origin=Qwen3-8B)
+[14:51:17] [L3_L7_L8_L9_patch-002] 优化 fused_linear 的 rank 验证逻辑 (patch, origin=Qwen3-8B)
+[14:51:32] third_party/spdlog 链接主仓库依赖
+[14:51:32] third_party/json 链接主仓库依赖
+[14:56:01] ===== Round 3 =====
+[14:56:16] [L1_L4_L5_L6_L7_patch-001] 优化 fused_linear 的 rank 验证逻辑 (patch, origin=Qwen3-8B)
+[14:56:16] [L1_L4_L5_L6_L7_patch-001] generate 失败，请求 Qwen 修复: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/layers/linear/fused_linear.cpp
+[14:56:23] [L2_L5_L6_L7_L8_config-001] 启用 Flash Attention 以优化注意力计算 (config, origin=Qwen3-8B)
+[14:57:02] [L3_L6_L7_L8_L9_config-001] 启用 chunked prefill 以优化长输入处理 (config, origin=Qwen3-8B)
+[14:59:12] 完成

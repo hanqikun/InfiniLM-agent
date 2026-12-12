@@ -1,0 +1,415 @@
+{
+  "decision": "reject",
+  "stage": "screen",
+  "reason": "粗筛未通过：主用例 +4.65%，最差 -6.12%（2 对）",
+  "results": [
+    {
+      "tag": "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k",
+      "case_tag": "long_decode_4k",
+      "batch_size": 1,
+      "input_len": 4096,
+      "output_len": 128,
+      "ttft_ms_mean": 13.902634382247925,
+      "ttft_ms_median": 13.902634382247925,
+      "tpot_ms_mean": 2.689231685766085,
+      "tpot_ms_median": 2.689231685766085,
+      "decode_tok_s": 372.37716270487493,
+      "decode_tok_s_median": 372.37716270487493,
+      "decode_tok_s_samples": [
+        358.41185724512445,
+        386.3424681646254
+      ],
+      "total_tok_s": 352.1737635635944,
+      "wall_s_mean": 0.36135923862457275,
+      "gpu_peak_mb": 3528,
+      "gpu_util_mean": 10.75,
+      "correctness_probe": [
+        10339,
+        279,
+        6672,
+        1948,
+        39270,
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "flash-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true,
+      "ab": {
+        "ok": true,
+        "raw_tags": [
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k_base0",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k_candidate0",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k_candidate1",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k_base1"
+        ],
+        "baseline_samples": [
+          353.3499143223986,
+          358.3374152736258
+        ],
+        "candidate_samples": [
+          358.41185724512445,
+          386.3424681646254
+        ],
+        "paired_speedups": [
+          1.014325581293639,
+          1.078152745700906
+        ],
+        "median_speedup": 1.0464628137085077,
+        "p25_gain": 0.03028237239545567,
+        "p75_gain": 0.062195954599089165,
+        "ci95_gain": [
+          0.014325581293638923,
+          0.07815274570090591
+        ],
+        "noise_floor": 0.03750312011163422,
+        "baseline_mad": 0.007007994583883174,
+        "candidate_mad": 0.03750312011163422,
+        "order": "base-first on even pairs, candidate-first on odd pairs",
+        "processes": "independent; one measured run per process"
+      },
+      "ab_baseline": {
+        "batch_size": 1,
+        "input_len": 4096,
+        "output_len": 128,
+        "config": {
+          "enable_graph": true,
+          "attn": "paged-attn",
+          "num_blocks": 512,
+          "block_size": 256,
+          "dtype": "bfloat16",
+          "pre_transpose": false,
+          "prefix_caching": true,
+          "chunked_prefill_size": 0,
+          "mixed_batching": false,
+          "draft_model": false,
+          "num_draft_tokens": 4
+        },
+        "decode_tok_s": 355.84366479801224,
+        "decode_tok_s_median": 355.84366479801224,
+        "decode_tok_s_samples": [
+          353.3499143223986,
+          358.3374152736258
+        ],
+        "tpot_ms_mean": 2.8103608784713145,
+        "tpot_ms_median": 2.8103608784713145,
+        "ttft_ms_mean": 14.385983347892761,
+        "ttft_ms_median": 14.385983347892761,
+        "total_tok_s": 334.3523073736025,
+        "wall_s_mean": 0.3798484802246094,
+        "gpu_peak_mb": 3528,
+        "gpu_util_mean": 18.75,
+        "correctness_probe": [
+          10339,
+          279,
+          6672,
+          1948,
+          39270,
+          323,
+          63762,
+          304,
+          3460,
+          4128,
+          1614,
+          44378,
+          11,
+          323,
+          2968,
+          14976
+        ]
+      }
+    },
+    {
+      "tag": "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k",
+      "case_tag": "long_prefill_8k",
+      "batch_size": 1,
+      "input_len": 8192,
+      "output_len": 32,
+      "ttft_ms_mean": 17.06419140100479,
+      "ttft_ms_median": 17.06419140100479,
+      "tpot_ms_mean": 2.8132858776277114,
+      "tpot_ms_median": 2.8132858776277114,
+      "decode_tok_s": 355.46451519209245,
+      "decode_tok_s_median": 355.46451519209245,
+      "decode_tok_s_samples": [
+        357.18034667035687,
+        353.7486837138281
+      ],
+      "total_tok_s": 287.5253253626819,
+      "wall_s_mean": 0.10782194882631302,
+      "gpu_peak_mb": 3784,
+      "gpu_util_mean": 0.0,
+      "correctness_probe": [
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13,
+        220,
+        1446
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "flash-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true,
+      "ab": {
+        "ok": true,
+        "raw_tags": [
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k_base0",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k_candidate0",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k_candidate1",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k_base1"
+        ],
+        "baseline_samples": [
+          346.48064629649775,
+          342.8115375507925
+        ],
+        "candidate_samples": [
+          357.18034667035687,
+          353.7486837138281
+        ],
+        "paired_speedups": [
+          1.0308810910168498,
+          1.0319042534016671
+        ],
+        "median_speedup": 1.0313899490577831,
+        "p25_gain": 0.031136881613054113,
+        "p75_gain": 0.031648462805462796,
+        "ci95_gain": [
+          0.03088109101684977,
+          0.03190425340166714
+        ],
+        "noise_floor": 0.005323009359000868,
+        "baseline_mad": 0.005323009359000868,
+        "candidate_mad": 0.004827011993974022,
+        "order": "base-first on even pairs, candidate-first on odd pairs",
+        "processes": "independent; one measured run per process"
+      },
+      "ab_baseline": {
+        "batch_size": 1,
+        "input_len": 8192,
+        "output_len": 32,
+        "config": {
+          "enable_graph": true,
+          "attn": "paged-attn",
+          "num_blocks": 512,
+          "block_size": 256,
+          "dtype": "bfloat16",
+          "pre_transpose": false,
+          "prefix_caching": true,
+          "chunked_prefill_size": 0,
+          "mixed_batching": false,
+          "draft_model": false,
+          "num_draft_tokens": 4
+        },
+        "decode_tok_s": 344.64609192364514,
+        "decode_tok_s_median": 344.64609192364514,
+        "decode_tok_s_samples": [
+          346.48064629649775,
+          342.8115375507925
+        ],
+        "tpot_ms_mean": 2.9016093861672188,
+        "tpot_ms_median": 2.9016093861672188,
+        "ttft_ms_mean": 17.07412302494049,
+        "ttft_ms_median": 17.07412302494049,
+        "total_tok_s": 280.34387262183543,
+        "wall_s_mean": 0.11058317869901657,
+        "gpu_peak_mb": 3784,
+        "gpu_util_mean": 23.0,
+        "correctness_probe": [
+          304,
+          3460,
+          4128,
+          1614,
+          44378,
+          11,
+          323,
+          2968,
+          14976,
+          18225,
+          311,
+          7269,
+          2176,
+          13,
+          220,
+          1446
+        ]
+      }
+    },
+    {
+      "tag": "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k",
+      "case_tag": "long_bs4_2k",
+      "batch_size": 4,
+      "input_len": 2048,
+      "output_len": 64,
+      "ttft_ms_mean": 12.476786971092224,
+      "ttft_ms_median": 12.476786971092224,
+      "tpot_ms_mean": 3.296968482789539,
+      "tpot_ms_median": 3.296968482789539,
+      "decode_tok_s": 1213.2357820637524,
+      "decode_tok_s_median": 1213.2357820637524,
+      "decode_tok_s_samples": [
+        1213.012354964605,
+        1213.4592091628997
+      ],
+      "total_tok_s": 1102.8982620575816,
+      "wall_s_mean": 0.22848906368017197,
+      "gpu_peak_mb": 3892,
+      "gpu_util_mean": 35.75,
+      "correctness_probe": [
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13,
+        220,
+        1446,
+        525,
+        264,
+        10950,
+        17847
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "flash-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true,
+      "ab": {
+        "ok": true,
+        "raw_tags": [
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k_base0",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k_candidate0",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k_candidate1",
+          "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k_base1"
+        ],
+        "baseline_samples": [
+          1364.2588929271794,
+          1220.3456242483983
+        ],
+        "candidate_samples": [
+          1213.012354964605,
+          1213.4592091628997
+        ],
+        "paired_speedups": [
+          0.8891364837372935,
+          0.9943569961257985
+        ],
+        "median_speedup": 0.9388173501991405,
+        "p25_gain": -0.08455838816558026,
+        "p75_gain": -0.03194813197132773,
+        "ci95_gain": [
+          -0.11086351626270652,
+          -0.005643003874201469
+        ],
+        "noise_floor": 0.055680963072852516,
+        "baseline_mad": 0.055680963072852516,
+        "candidate_mad": 0.00018415801977689198,
+        "order": "base-first on even pairs, candidate-first on odd pairs",
+        "processes": "independent; one measured run per process"
+      },
+      "ab_baseline": {
+        "batch_size": 4,
+        "input_len": 2048,
+        "output_len": 64,
+        "config": {
+          "enable_graph": true,
+          "attn": "paged-attn",
+          "num_blocks": 512,
+          "block_size": 256,
+          "dtype": "bfloat16",
+          "pre_transpose": false,
+          "prefix_caching": true,
+          "chunked_prefill_size": 0,
+          "mixed_batching": false,
+          "draft_model": false,
+          "num_draft_tokens": 4
+        },
+        "decode_tok_s": 1292.3022585877889,
+        "decode_tok_s_median": 1292.3022585877889,
+        "decode_tok_s_samples": [
+          1364.2588929271794,
+          1220.3456242483983
+        ],
+        "tpot_ms_mean": 3.104877377313281,
+        "tpot_ms_median": 3.104877377313281,
+        "ttft_ms_mean": 11.84159517288208,
+        "ttft_ms_median": 11.84159517288208,
+        "total_tok_s": 1187.6113322124063,
+        "wall_s_mean": 0.21311914175748825,
+        "gpu_peak_mb": 3892,
+        "gpu_util_mean": 5.5,
+        "correctness_probe": [
+          44378,
+          11,
+          323,
+          2968,
+          14976,
+          18225,
+          311,
+          7269,
+          2176,
+          13,
+          220,
+          1446,
+          525,
+          264,
+          10950,
+          17847
+        ]
+      }
+    }
+  ]
+}

@@ -165,6 +165,8 @@ def main():
                     help="Eagle draft 模型路径，启用投机解码")
     ap.add_argument("--num-draft-tokens", type=int, default=4)
     ap.add_argument("--tag", default="baseline")
+    ap.add_argument("--profile-range", action="store_true",
+                    help="用 cudaProfilerApi 限定 nsys 只采集测量区间")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -200,14 +202,21 @@ def main():
         run_once(llm, prompt_ids, args.batch_size, min(args.output_len, 16),
                  args.temperature, args.top_k, args.top_p)
 
+    if args.profile_range:
+        import torch
+        torch.cuda.profiler.start()
     sampler = GpuSampler()
     sampler.start()
-    runs = [
-        run_once(llm, prompt_ids, args.batch_size, args.output_len,
-                 args.temperature, args.top_k, args.top_p)
-        for _ in range(args.repeat)
-    ]
-    sampler.stop()
+    try:
+        runs = [
+            run_once(llm, prompt_ids, args.batch_size, args.output_len,
+                     args.temperature, args.top_k, args.top_p)
+            for _ in range(args.repeat)
+        ]
+    finally:
+        sampler.stop()
+        if args.profile_range:
+            torch.cuda.profiler.stop()
     llm.close()
 
     ttfts = [r["ttft_ms"] for r in runs]
@@ -216,6 +225,23 @@ def main():
     tokens = [r["decode_tokens"] for r in runs]
     total_tokens = sum(tokens)
     total_time = sum(totals)
+
+    run_samples = []
+    for i, r in enumerate(runs):
+        tpot = r["decode_step_ms_mean"]
+        run_samples.append({
+            "index": i,
+            "ttft_ms": r["ttft_ms"],
+            "tpot_ms": tpot,
+            "decode_tok_s": (1000.0 / tpot * args.batch_size) if tpot else None,
+            "total_tok_s": r["decode_tokens"] / r["total_s"],
+            "wall_s": r["total_s"],
+        })
+    decode_samples = [r["decode_tok_s"] for r in run_samples if r["decode_tok_s"]]
+    tpot_samples = [r["tpot_ms"] for r in run_samples if r["tpot_ms"]]
+    dec_median = statistics.median(dec) if dec else None
+    dec_mad = (statistics.median([abs(x - dec_median) for x in dec])
+               if dec else None)
 
     result = {
         "tag": args.tag,
@@ -240,6 +266,15 @@ def main():
         "ttft_ms_mean": statistics.fmean(ttfts),
         "tpot_ms_mean": statistics.fmean(dec) if dec else None,
         "decode_tok_s": 1000.0 / statistics.fmean(dec) * args.batch_size if dec else None,
+        "decode_tok_s_median": statistics.median(decode_samples) if decode_samples else None,
+        "decode_tok_s_samples": decode_samples,
+        "decode_tok_s_mad": (statistics.median(
+            [abs(x - statistics.median(decode_samples)) for x in decode_samples])
+            if decode_samples else None),
+        "ttft_ms_median": statistics.median(ttfts),
+        "tpot_ms_median": statistics.median(tpot_samples) if tpot_samples else None,
+        "tpot_ms_mad": dec_mad,
+        "run_samples": run_samples,
         "total_tok_s": total_tokens / total_time,
         "wall_s_mean": statistics.fmean(totals),
         "gpu_peak_mb": sampler.peak_mb,

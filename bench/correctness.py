@@ -54,6 +54,15 @@ def main():
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--dtype", default="bfloat16")
     ap.add_argument("--max-tokens", type=int, default=32)
+    ap.add_argument("--num-blocks", type=int, default=512)
+    ap.add_argument("--block-size", type=int, default=256)
+    ap.add_argument("--max-batch-size", type=int, default=4)
+    ap.add_argument("--enable-graph", action="store_true")
+    ap.add_argument("--attn", default="paged-attn")
+    ap.add_argument("--pre-transpose", action="store_true")
+    ap.add_argument("--disable-prefix-caching", action="store_true")
+    ap.add_argument("--chunked-prefill-size", type=int, default=0)
+    ap.add_argument("--enable-mixed-batching", action="store_true")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -61,9 +70,13 @@ def main():
     tokenizer = processor.get_tokenizer()
     llm = LLM(
         model_path=args.model, device=args.device, dtype=args.dtype,
-        tensor_parallel_size=1, cache_type="paged", max_batch_size=4,
-        max_tokens=args.max_tokens, num_blocks=512, block_size=256,
-        temperature=0.0, top_p=1.0, top_k=1, attn_backend="paged-attn",
+        tensor_parallel_size=1, cache_type="paged", max_batch_size=args.max_batch_size,
+        max_tokens=args.max_tokens, num_blocks=args.num_blocks, block_size=args.block_size,
+        temperature=0.0, top_p=1.0, top_k=1, attn_backend=args.attn,
+        enable_graph=args.enable_graph, pre_transpose=args.pre_transpose,
+        enable_prefix_caching=not args.disable_prefix_caching,
+        chunked_prefill_size=args.chunked_prefill_size,
+        enable_mixed_batching=args.enable_mixed_batching,
     )
     cases = []
     for p in PROMPTS:

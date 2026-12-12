@@ -40,6 +40,9 @@ class LLMClient:
             "temperature": self.cfg.temperature if temperature is None else temperature,
             "max_tokens": self.cfg.max_tokens,
         }
+        if self.cfg.disable_thinking:
+            # Qwen3 的结构化补丁生成走非思考模式，保留完整预算给 JSON/diff。
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         url = self.cfg.base_url.rstrip("/") + "/chat/completions"
         data = json.dumps(payload).encode()
         headers = {
@@ -55,19 +58,20 @@ class LLMClient:
                 text = body["choices"][0]["message"]["content"]
                 self._trace(payload, text)
                 return text
-            except (urllib.error.URLError, KeyError, json.JSONDecodeError) as e:
+            except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError) as e:
                 last_err = e
                 time.sleep(1.5 * (attempt + 1))
+        self._trace(payload, "", error=str(last_err))
         raise LLMError(f"LLM 调用失败: {last_err}")
 
-    def _trace(self, payload: dict, response: str) -> None:
+    def _trace(self, payload: dict, response: str, error: str | None = None) -> None:
         if not self.trace_dir:
             return
         self._n += 1
         os.makedirs(self.trace_dir, exist_ok=True)
         path = os.path.join(self.trace_dir, f"llm_{self._n:03d}.json")
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"request": payload, "response": response,
+            json.dump({"request": payload, "response": response, "error": error,
                        "model": self.cfg.model,
                        "ts": time.strftime("%Y-%m-%d %H:%M:%S")},
                       f, ensure_ascii=False, indent=2)

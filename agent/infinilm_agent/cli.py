@@ -16,7 +16,9 @@ import sys
 from .analyze import diagnose, dump as dump_diag, to_markdown
 from .config import AgentConfig
 from .loop import EvolutionLoop
+from .llm import LLMClient
 from .report import render
+from .server import ManagedLLMServer
 from .tools import ToolBox
 
 
@@ -70,6 +72,26 @@ def cmd_diagnose(args) -> int:
     return 0
 
 
+def cmd_smoke(args) -> int:
+    """启动原始 InfiniLM + Qwen，验证真实 OpenAI 推理并保存 trace。"""
+    cfg = _load(args)
+    run_dir = os.path.join(cfg.workdir, cfg.runs_dir, args.tag or "qwen_smoke")
+    os.makedirs(run_dir, exist_ok=True)
+    server = ManagedLLMServer(cfg, run_dir)
+    llm = LLMClient(cfg.llm, trace_dir=os.path.join(run_dir, "llm"))
+    with server:
+        text = llm.chat(
+            "你是部署检查探针，只输出合法 JSON。",
+            '输出 {"ok": true, "engine": "InfiniLM", "task": "qwen-smoke"}，不要添加其他文字。')
+        model_info = server.model_info
+    result = {"ok": True, "response": text, "model_info": model_info,
+              "planner_model": cfg.llm.model, "managed_server": cfg.llm.managed_server}
+    with open(os.path.join(run_dir, "smoke.json"), "w", encoding="utf-8") as f:
+        json.dump(result, f, ensure_ascii=False, indent=2)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_report(args) -> int:
     summary = os.path.join(args.run, "summary.json")
     if not os.path.isfile(summary):
@@ -98,6 +120,10 @@ def main(argv=None) -> int:
     p.add_argument("--tag", default=None)
     p.add_argument("--no-profile", action="store_true")
     p.set_defaults(func=cmd_diagnose)
+
+    p = sub.add_parser("smoke", help="真实启动 Qwen + InfiniLM 并验证 OpenAI 推理")
+    p.add_argument("--tag", default=None)
+    p.set_defaults(func=cmd_smoke)
 
     p = sub.add_parser("report", help="由 summary.json 生成报告")
     p.add_argument("--run", required=True)

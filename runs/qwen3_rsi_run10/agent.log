@@ -1,0 +1,7 @@
+[02:42:36] run_id=qwen3_rsi_run10 workdir=/data/work/InfiniLM-agent
+[02:42:36] 测量基线（已接受配置: --enable-graph）…
+[02:42:58] ===== Round 1 =====
+[02:43:08] [L1_L1_kernel_fusion-008] 通过 kernel_fusion 优化 kernel_hotspot 瓶颈 (config, origin=Qwen3-8B)
+[02:43:23] ===== Round 2 =====
+[02:43:33] [L1_L1_L1_kernel_fusion-009] 通过 kernel_fusion 优化 kernel_hotspot 瓶颈 (config, origin=Qwen3-8B)
+[02:43:47] 完成

@@ -1,0 +1,12 @@
+diff --git a/csrc/layers/rotary_embedding/rope.cpp b/csrc/layers/rotary_embedding/rope.cpp
+--- a/csrc/layers/rotary_embedding/rope.cpp
++++ b/csrc/layers/rotary_embedding/rope.cpp
+@@ -294,7 +294,7 @@
+         if (x->size(1) % head_dim != 0) {
+             throw std::runtime_error(std::string("MRoPE expects ") + name + " hidden size to be a multiple of head_dim");
+         }
+-        return x->view({x->size(0), x->size(1)});
++        return x;
+     }
+     if (x->ndim() == 3 && x->size(2) == head_dim) {
+         return x->view({x->size(0), x->size(1) * head_dim});

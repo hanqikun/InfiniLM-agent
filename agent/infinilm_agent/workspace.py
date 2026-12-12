@@ -54,21 +54,49 @@ class Workspace:
         return os.path.exists(os.path.join(self.root, rel))
 
     # ---------- 补丁 ----------
-    def apply_patch(self, diff: str) -> tuple[bool, str]:
-        """应用 unified diff。返回 (是否成功, 说明)。"""
+    def validate_patch(self, diff: str, expected_files: list[str] | None = None,
+                       allowed_roots: list[str] | None = None,
+                       max_files: int = 1) -> list[str]:
+        """在写工作区前校验 LLM diff 的路径、文件类型和声明范围。"""
+        files = patch_files(diff)
+        if not files:
+            raise ValueError("补丁为空或不是标准 diff --git unified diff")
+        if len(files) > max_files:
+            raise ValueError(f"补丁改动 {len(files)} 个文件，超过上限 {max_files}")
+        roots = tuple(allowed_roots or ["csrc/", "python/infinilm/"])
+        for rel in files:
+            if (rel.startswith(("/", "../")) or "/../" in rel
+                    or not rel.startswith(roots)):
+                raise ValueError(f"补丁路径越权: {rel}")
+            if not rel.endswith((".c", ".cc", ".cpp", ".cu", ".cuh", ".h", ".hpp", ".py")):
+                raise ValueError(f"不允许修改的文件类型: {rel}")
+            if not os.path.isfile(os.path.join(self.root, rel)):
+                raise ValueError(f"只允许修改现有文件: {rel}")
+        if expected_files is not None and set(files) != set(expected_files):
+            raise ValueError(f"补丁文件 {files} 与计划声明 {expected_files} 不一致")
+        for forbidden in ("GIT binary patch", "Binary files ", "new file mode",
+                          "deleted file mode", "old mode", "new mode",
+                          "Submodule ", "rename from ", "rename to "):
+            if forbidden in diff:
+                raise ValueError(f"补丁含禁止操作: {forbidden.strip()}")
+        return files
+
+    def apply_patch(self, diff: str, check_only: bool = False,
+                    reverse: bool = False) -> tuple[bool, str]:
+        """应用 unified diff；不做 3-way 猜测，失败信息交给 Coder 修复。"""
         if not diff.strip():
             return False, "empty patch"
         tmp = os.path.join(self.root, ".agent_patch.diff")
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(diff if diff.endswith("\n") else diff + "\n")
         try:
-            r = self.sh.run(["git", "apply", "--whitespace=nowarn", tmp])
-            if not r.ok:
-                # 退化尝试 3-way
-                r2 = self.sh.run(["git", "apply", "--3way", tmp])
-                if not r2.ok:
-                    return False, r.tail(40)
-            return True, "applied"
+            args = ["git", "apply", "--whitespace=nowarn"]
+            if check_only:
+                args.append("--check")
+            if reverse:
+                args.append("--reverse")
+            r = self.sh.run([*args, tmp])
+            return (True, "checked" if check_only else "applied") if r.ok else (False, r.tail(40))
         finally:
             if os.path.exists(tmp):
                 os.remove(tmp)
@@ -144,3 +172,19 @@ class Workspace:
         out = [f"{i+1}: {ln.rstrip()}" for i, ln in enumerate(text.splitlines())
                if pat.match(ln)]
         return "\n".join(out[:120])
+
+
+def patch_files(diff: str) -> list[str]:
+    """提取标准 git diff 的修改路径；拒绝引用、重命名和特殊路径。"""
+    files: list[str] = []
+    for line in diff.splitlines():
+        if not line.startswith("diff --git "):
+            continue
+        m = re.fullmatch(r"diff --git a/(\S+) b/(\S+)", line.strip())
+        if not m or m.group(1) != m.group(2):
+            raise ValueError(f"无法安全解析 diff 行: {line[:160]}")
+        rel = m.group(1)
+        if rel == "/dev/null" or "\\" in rel or "\x00" in rel:
+            raise ValueError(f"非法补丁路径: {rel}")
+        files.append(rel)
+    return list(dict.fromkeys(files))

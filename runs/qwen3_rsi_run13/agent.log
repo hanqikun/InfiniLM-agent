@@ -1,0 +1,21 @@
+[14:03:07] run_id=qwen3_rsi_run13 workdir=/data/work/InfiniLM-agent
+[14:03:07] 测量基线（已接受配置: --enable-graph）…
+[14:03:27] ===== Round 1 =====
+[14:03:43] [L1_L1_decode_overhead-003] 启用 CUDA 图以减少 decode 固定开销 (config, origin=Qwen3-8B)
+[14:03:43] [L2_L2_low_gpu_util-002] 启用混合批处理以提升 GPU 利用率 (config, origin=Qwen3-8B)
+[14:05:52] [L3_L3_quant_opportunity-001] 启用 W4 权重量化以减少权重带宽压力 (patch, origin=Qwen3-8B)
+[14:05:52] [L3_L3_quant_opportunity-001] generate 失败，请求 Qwen 修复: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/models/qwen2/qwen2_for_causal_lm.cpp
+[14:05:59] ===== Round 2 =====
+[14:06:29] [L1_L1_L1_decode_overhead-004] 启用 kernel_fusion 以减少 decode 固定开销 (config, origin=Qwen3-8B)
+[14:06:43] [L2_L2_L2_low_gpu_util-003] 启用 batch_scheduling 以提升 GPU 利用率 (config, origin=Qwen3-8B)
+[14:06:57] [L3_L3_L3_quant_opportunity-002] 启用 kv_cache_int8 以减少内存带宽压力 (patch, origin=Qwen3-8B)
+[14:06:57] [L3_L3_L3_quant_opportunity-002] generate 失败，请求 Qwen 修复: search 片段在 csrc/layers/attention/backends/paged_attn.cpp 中出现 0 次，必须恰好 1 次
+[14:07:29] third_party/spdlog 链接主仓库依赖
+[14:07:29] third_party/json 链接主仓库依赖
+[14:11:55] ===== Round 3 =====
+[14:12:27] [L1_L4_L4_L4_patch-001] 优化 Rotary Embedding 的内存带宽效率 (patch, origin=Qwen3-8B)
+[14:12:45] third_party/spdlog 链接主仓库依赖
+[14:12:45] third_party/json 链接主仓库依赖
+[14:17:10] [L2_L4_L4_L4_config-002] 启用 chunked prefill 以优化长输入处理 (config, origin=Qwen3-8B)
+[14:19:19] [L3_L4_L4_L4_config-003] 启用 Flash Attention 以优化注意力计算 (config, origin=Qwen3-8B)
+[14:21:29] 完成

@@ -1,0 +1,5 @@
+{
+  "decision": "reject",
+  "stage": "generate",
+  "reason": "修复失败: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/models/qwen2/qwen2_for_causal_lm.cpp"
+}

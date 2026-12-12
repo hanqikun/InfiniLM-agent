@@ -1,0 +1,5 @@
+{
+  "decision": "reject",
+  "stage": "validate_config",
+  "reason": "禁止或不完整的 harness 参数: --enable-kernel-fusion"
+}

@@ -1,0 +1,2445 @@
+{
+  "run_id": "qwen3_rsi_run14",
+  "baseline": {
+    "long_decode_4k": {
+      "tag": "baseline_long_decode_4k",
+      "case_tag": "long_decode_4k",
+      "batch_size": 1,
+      "input_len": 4096,
+      "output_len": 128,
+      "ttft_ms_mean": 8.982305725415548,
+      "ttft_ms_median": 5.981534719467163,
+      "tpot_ms_mean": 2.7760581707391214,
+      "tpot_ms_median": 2.7925175005995384,
+      "decode_tok_s": 360.2229991217192,
+      "decode_tok_s_median": 358.09981487503853,
+      "decode_tok_s_samples": [
+        356.86723568118924,
+        358.09981487503853,
+        365.83209178379605
+      ],
+      "total_tok_s": 344.0185580339986,
+      "wall_s_mean": 0.36916613082091015,
+      "gpu_peak_mb": 3528,
+      "gpu_util_mean": 16.4,
+      "correctness_probe": [
+        10339,
+        279,
+        6672,
+        1948,
+        39270,
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    },
+    "long_prefill_8k": {
+      "tag": "baseline_long_prefill_8k",
+      "case_tag": "long_prefill_8k",
+      "batch_size": 1,
+      "input_len": 8192,
+      "output_len": 32,
+      "ttft_ms_mean": 10.868663589159647,
+      "ttft_ms_median": 7.958859205245972,
+      "tpot_ms_mean": 2.839001276159799,
+      "tpot_ms_median": 2.8167578481858775,
+      "decode_tok_s": 352.2365447304973,
+      "decode_tok_s_median": 355.01809310446987,
+      "decode_tok_s_samples": [
+        343.65042379495833,
+        355.01809310446987,
+        358.38284482320523
+      ],
+      "total_tok_s": 302.55510974421344,
+      "wall_s_mean": 0.1024606724580129,
+      "gpu_peak_mb": 3784,
+      "gpu_util_mean": 33.5,
+      "correctness_probe": [
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13,
+        220,
+        1446
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    },
+    "long_bs4_2k": {
+      "tag": "baseline_long_bs4_2k",
+      "case_tag": "long_bs4_2k",
+      "batch_size": 4,
+      "input_len": 2048,
+      "output_len": 64,
+      "ttft_ms_mean": 11.83021068572998,
+      "ttft_ms_median": 11.640846729278564,
+      "tpot_ms_mean": 3.2522729622623907,
+      "tpot_ms_median": 3.2541200755134465,
+      "decode_tok_s": 1229.9090655716257,
+      "decode_tok_s_median": 1229.2109409542504,
+      "decode_tok_s_samples": [
+        1229.2109409542504,
+        1242.1229002484329,
+        1218.6184594884426
+      ],
+      "total_tok_s": 1120.8808785582464,
+      "wall_s_mean": 0.22482317686080933,
+      "gpu_peak_mb": 3892,
+      "gpu_util_mean": 0.0,
+      "correctness_probe": [
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13,
+        220,
+        1446,
+        525,
+        264,
+        10950,
+        17847
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    }
+  },
+  "best": {
+    "long_decode_4k": {
+      "tag": "baseline_long_decode_4k",
+      "case_tag": "long_decode_4k",
+      "batch_size": 1,
+      "input_len": 4096,
+      "output_len": 128,
+      "ttft_ms_mean": 8.982305725415548,
+      "ttft_ms_median": 5.981534719467163,
+      "tpot_ms_mean": 2.7760581707391214,
+      "tpot_ms_median": 2.7925175005995384,
+      "decode_tok_s": 360.2229991217192,
+      "decode_tok_s_median": 358.09981487503853,
+      "decode_tok_s_samples": [
+        356.86723568118924,
+        358.09981487503853,
+        365.83209178379605
+      ],
+      "total_tok_s": 344.0185580339986,
+      "wall_s_mean": 0.36916613082091015,
+      "gpu_peak_mb": 3528,
+      "gpu_util_mean": 16.4,
+      "correctness_probe": [
+        10339,
+        279,
+        6672,
+        1948,
+        39270,
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    },
+    "long_prefill_8k": {
+      "tag": "baseline_long_prefill_8k",
+      "case_tag": "long_prefill_8k",
+      "batch_size": 1,
+      "input_len": 8192,
+      "output_len": 32,
+      "ttft_ms_mean": 10.868663589159647,
+      "ttft_ms_median": 7.958859205245972,
+      "tpot_ms_mean": 2.839001276159799,
+      "tpot_ms_median": 2.8167578481858775,
+      "decode_tok_s": 352.2365447304973,
+      "decode_tok_s_median": 355.01809310446987,
+      "decode_tok_s_samples": [
+        343.65042379495833,
+        355.01809310446987,
+        358.38284482320523
+      ],
+      "total_tok_s": 302.55510974421344,
+      "wall_s_mean": 0.1024606724580129,
+      "gpu_peak_mb": 3784,
+      "gpu_util_mean": 33.5,
+      "correctness_probe": [
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13,
+        220,
+        1446
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    },
+    "long_bs4_2k": {
+      "tag": "baseline_long_bs4_2k",
+      "case_tag": "long_bs4_2k",
+      "batch_size": 4,
+      "input_len": 2048,
+      "output_len": 64,
+      "ttft_ms_mean": 11.83021068572998,
+      "ttft_ms_median": 11.640846729278564,
+      "tpot_ms_mean": 3.2522729622623907,
+      "tpot_ms_median": 3.2541200755134465,
+      "decode_tok_s": 1229.9090655716257,
+      "decode_tok_s_median": 1229.2109409542504,
+      "decode_tok_s_samples": [
+        1229.2109409542504,
+        1242.1229002484329,
+        1218.6184594884426
+      ],
+      "total_tok_s": 1120.8808785582464,
+      "wall_s_mean": 0.22482317686080933,
+      "gpu_peak_mb": 3892,
+      "gpu_util_mean": 0.0,
+      "correctness_probe": [
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13,
+        220,
+        1446,
+        525,
+        264,
+        10950,
+        17847
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    }
+  },
+  "best_config": [
+    "--enable-graph"
+  ],
+  "best_commit": "4c762dccbb3f8da097a838b32ad0480eab3c95c8",
+  "best_working_tree_diff": "best_working_tree.diff",
+  "working_tree_dirty": true,
+  "accepted_patch_count": 0,
+  "planner_model": "Qwen3-8B",
+  "planner_trace_dir": "llm",
+  "persistent_memory": "/data/work/InfiniLM-agent/runs/memory.jsonl",
+  "rounds": [
+    {
+      "round": 1,
+      "hypotheses": [
+        {
+          "hypothesis": {
+            "hid": "L1_L1_L1_L1_decode_overhead-001",
+            "title": "启用 CUDA 图以减少 decode 固定开销",
+            "kind": "config",
+            "rationale": "long_decode_4k 的 TPOT 为 2.78ms，远高于权重带宽下限 0.98ms（2.8x），表明每 step 的固定开销（kernel launch / Python 调度 / 小 kernel 低效）占主导。启用 CUDA 图可减少这些固定开销，提升吞吐量。",
+            "payload": {
+              "extra_args": [
+                "--enable-graph"
+              ],
+              "llm_generated": true
+            },
+            "expected": "decode_tok_s 和 total_tok_s 提升，GPU 利用率提高",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "no_op",
+          "reason": "参数已在当前最佳配置中: ['--enable-graph']"
+        },
+        {
+          "hypothesis": {
+            "hid": "L2_L3_L3_quant_opportunity-001",
+            "title": "启用 W4 权重量化以减少权重带宽压力",
+            "kind": "patch",
+            "rationale": "权重带宽是当前瓶颈，W4 权重量化（Marlin kernel）可将权重读取量降至约 1/4，对长上下文/带宽受限场景收益明显。虽然之前尝试失败，但源码路径已确认可修改。",
+            "payload": {
+              "files": [
+                "/data/models/Qwen2.5-0.5B-Instruct/csrc/models/qwen2/qwen2_for_causal_lm.cpp"
+              ],
+              "diff": "",
+              "llm_generated": true,
+              "generation_error": "源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/models/qwen2/qwen2_for_causal_lm.cpp"
+            },
+            "expected": "TPOT 显著降低，GPU 利用率提升",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "generate",
+          "reason": "修复失败: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/models/qwen2/qwen2_for_causal_lm.cpp"
+        },
+        {
+          "hypothesis": {
+            "hid": "L3_L1_L4_L4_L4_patch-001",
+            "title": "优化 Rotary Embedding 的内存带宽效率",
+            "kind": "patch",
+            "rationale": "Rotary Embedding 的内存带宽效率低，可能影响整体性能。通过优化相关函数（如 mrope_flatten_input 和 mrope_flatten_output），可减少内存带宽压力，提升吞吐量。",
+            "payload": {
+              "files": [
+                "/data/models/Qwen2.5-0.5B-Instruct/csrc/layers/rotary_embedding/rope.cpp"
+              ],
+              "diff": "",
+              "llm_generated": true,
+              "generation_error": "源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/layers/rotary_embedding/rope.cpp"
+            },
+            "expected": "TPOT 降低，GPU 利用率提升",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "generate",
+          "reason": "修复失败: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/layers/rotary_embedding/rope.cpp"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "hypotheses": [
+        {
+          "hypothesis": {
+            "hid": "L1_L1_L2_L3_decode_overhead-002",
+            "title": "启用 launch_amp 以减少 decode 固定开销",
+            "kind": "config",
+            "rationale": "当前 decode_overhead 瓶颈主要由 kernel launch / Python 调度 / 小 kernel 低效导致，启用 launch_amp 可能减少这些固定开销，提升 decode 性能。",
+            "payload": {
+              "extra_args": [
+                "--enable-launch-amp"
+              ],
+              "llm_generated": true,
+              "repair_count": 2
+            },
+            "expected": "decode_tok_s 提升 5-10%",
+            "risk": "low",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "validate_config",
+          "reason": "禁止或不完整的 harness 参数: --enable-launch-amp"
+        },
+        {
+          "hypothesis": {
+            "hid": "L2_L4_L5_L6_quant_opportunity-002",
+            "title": "启用 kv_cache_int8 以减少内存带宽压力",
+            "kind": "config",
+            "rationale": "权重带宽限制在 decode 和 prefill 中均显著（TPOT 为权重带宽下限的 2.8-3.3 倍），启用 kv_cache_int8 可减少内存带宽压力，提升吞吐。",
+            "payload": {
+              "extra_args": [
+                "--kv-cache-int8"
+              ],
+              "llm_generated": true,
+              "repair_count": 2
+            },
+            "expected": "total_tok_s 提升 3-8%",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "validate_config",
+          "reason": "禁止或不完整的 harness 参数: --kv-cache-int8"
+        },
+        {
+          "hypothesis": {
+            "hid": "L3_L7_L8_L9_patch-002",
+            "title": "优化 fused_linear 的 rank 验证逻辑",
+            "kind": "patch",
+            "rationale": "fused_linear.cpp 中的 validate_fused_rank 函数可能影响权重带宽效率，优化其逻辑可减少冗余计算，提升性能。",
+            "payload": {
+              "files": [
+                "csrc/layers/linear/fused_linear.cpp"
+              ],
+              "diff": "diff --git a/csrc/layers/linear/fused_linear.cpp b/csrc/layers/linear/fused_linear.cpp\n--- a/csrc/layers/linear/fused_linear.cpp\n+++ b/csrc/layers/linear/fused_linear.cpp\n@@ -15,6 +15,9 @@\n         throw std::logic_error(\"Fused Linear construction requires eager Runtime\");\n     }\n     if (rank.device != runtime.device() || rank.tp_size <= 0 || rank.tp_rank < 0 || rank.tp_rank >= rank.tp_size) {\n+        throw std::invalid_argument(\"Invalid explicit fused Linear rank/device\");\n+    }\n+    if (rank.tp_size > 1 && rank.tp_rank >= rank.tp_size) {\n         throw std::invalid_argument(\"Invalid explicit fused Linear rank/device\");\n     }\n }\n",
+              "llm_generated": true
+            },
+            "expected": "tpot_ms 降低 1-3%",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "judge",
+          "speedup": -0.0096,
+          "speedups": {
+            "long_decode_4k": -0.0096,
+            "long_prefill_8k": 0.0088,
+            "long_bs4_2k": -0.0104
+          },
+          "paired_p25": {
+            "long_decode_4k": -0.0173,
+            "long_prefill_8k": -0.017,
+            "long_bs4_2k": -0.0252
+          },
+          "ci95": {
+            "long_decode_4k": [
+              -0.0317,
+              0.0016
+            ],
+            "long_prefill_8k": [
+              -0.0165,
+              0.0207
+            ],
+            "long_bs4_2k": [
+              -0.07,
+              0.0225
+            ]
+          },
+          "noise_floor": {
+            "long_decode_4k": 0.0089,
+            "long_prefill_8k": 0.0161,
+            "long_bs4_2k": 0.0152
+          },
+          "holdout": null,
+          "memory_regress": 0.0,
+          "memory_delta_mb": 0.0,
+          "reason": "主用例 median 吞吐 -0.96%（噪声地板 3.00%，CI95 下界 -3.17%），成对 p25 -1.73%，最差用例 -1.04%，显存回退 +0.00%（+0MB）",
+          "build": {
+            "ok": true,
+            "rc": 0,
+            "import_ok": true,
+            "import_rc": 0,
+            "duration_s": 11.7,
+            "errors": [],
+            "tail": "                 from /data/infini/include/infini/ops.h:5,\n                 from csrc/layers/rotary_embedding/../../execution/submit.hpp:5,\n                 from csrc/layers/rotary_embedding/rope.cpp:2:\n/data/infini/include/base/random_sample_infinilm.h:76:24: warning: 'RandomSampleInfinilm' is deprecated: Migrate to an open-source-aligned operator when available. [-Wdeprecated-declarations]\n   76 | struct CacheKeyBuilder<RandomSampleInfinilm> {\n      |                        ^~~~~~~~~~~~~~~~~~~~\n/data/infini/include/base/random_sample_infinilm.h:18:1: note: declared here\n   18 | RandomSampleInfinilm : public Operator<RandomSampleInfinilm> {\n      | ^~~~~~~~~~~~~~~~~~~~\n/data/infini/include/infini/operator_call_instantiations.h:189:66: warning: 'SigmoidInfinilm' is deprecated: Use `Sigmoid` instead. [-Wdeprecated-declarations]\n  189 | extern template std::vector<std::size_t> Operator<::infini::ops::SigmoidInfinilm>::active_implementation_indices(Device::Type);\n      |                                                                  ^~~~~~~~~~~~~~~\nIn file included from /data/infini/include/infini/operator_call_instantiations.h:18:\n/data/infini/include/base/sigmoid_infinilm.h:12:48: note: declared here\n   12 | class [[deprecated(\"Use `Sigmoid` instead.\")]] SigmoidInfinilm\u001b[0m\n\u001b[0m\u001b[38;5;2;1m[ 99%]:\u001b[0m \u001b[38;5;5;1mlinking.release _infinilm.cpython-312-x86_64-linux-gnu.so\u001b[0m\n\u001b[0m\u001b[38;5;2;1m[100%]:\u001b[0m \u001b[38;5;2;1mbuild ok, spent 10.341s\u001b[0m\n\u001b[0m\u001b[38;5;2;1minstall ok!\u001b[0m\n\u001b[0m\u001b[38;5;2;1minstall ok!\u001b[0m\nBUILD_OK",
+            "import_tail": "import-ok"
+          },
+          "baseline_build": {
+            "ok": true,
+            "rc": 0,
+            "import_ok": true,
+            "import_rc": 0,
+            "duration_s": 176.6,
+            "errors": [],
+            "tail": "                 from /data/infini/include/infini/ops.h:5,\n                 from csrc/pybind11/bindings.cc:1:\n/data/infini/include/base/random_sample_infinilm.h:76:24: warning: ‘RandomSampleInfinilm’ is deprecated: Migrate to an open-source-aligned operator when available. [-Wdeprecated-declarations]\n   76 | struct CacheKeyBuilder<RandomSampleInfinilm> {\n      |                        ^~~~~~~~~~~~~~~~~~~~\n/data/infini/include/base/random_sample_infinilm.h:18:1: note: declared here\n   18 | RandomSampleInfinilm : public Operator<RandomSampleInfinilm> {\n      | ^~~~~~~~~~~~~~~~~~~~\n/data/infini/include/infini/operator_call_instantiations.h:189:66: warning: ‘SigmoidInfinilm’ is deprecated: Use `Sigmoid` instead. [-Wdeprecated-declarations]\n  189 | extern template std::vector<std::size_t> Operator<::infini::ops::SigmoidInfinilm>::active_implementation_indices(Device::Type);\n      |                                                                  ^~~~~~~~~~~~~~~\nIn file included from /data/infini/include/infini/operator_call_instantiations.h:18:\n/data/infini/include/base/sigmoid_infinilm.h:12:48: note: declared here\n   12 | class [[deprecated(\"Use `Sigmoid` instead.\")]] SigmoidInfinilm\n      |                                                ^~~~~~~~~~~~~~~\u001b[0m\n\u001b[0m\u001b[38;5;2;1m[ 99%]:\u001b[0m \u001b[38;5;5;1mlinking.release _infinilm.cpython-312-x86_64-linux-gnu.so\u001b[0m\n\u001b[0m\u001b[38;5;2;1m[100%]:\u001b[0m \u001b[38;5;2;1mbuild ok, spent 162.749s\u001b[0m\n\u001b[0m\u001b[38;5;2;1minstall ok!\u001b[0m\n\u001b[0m\u001b[38;5;2;1minstall ok!\u001b[0m\nBUILD_OK",
+            "import_tail": "import-ok"
+          },
+          "correct": {
+            "model": "Qwen2.5-0.5B-Instruct",
+            "max_tokens": 32,
+            "cases": [
+              {
+                "prompt": "The capital of France is",
+                "token_ids": [
+                  12095,
+                  13,
+                  1084,
+                  374,
+                  279,
+                  7772,
+                  3283,
+                  304,
+                  279,
+                  1879,
+                  553,
+                  7042,
+                  13,
+                  1084,
+                  374,
+                  1083,
+                  279,
+                  6722,
+                  315,
+                  279,
+                  3146,
+                  315,
+                  9625,
+                  13,
+                  1084,
+                  374,
+                  7407,
+                  304,
+                  279,
+                  9806,
+                  315,
+                  9625
+                ],
+                "text": " Paris. It is the largest city in the world by population. It is also the capital of the country of France. It is located in the south of France"
+              },
+              {
+                "prompt": "def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n",
+                "token_ids": [
+                  262,
+                  421,
+                  308,
+                  2651,
+                  220,
+                  16,
+                  510,
+                  286,
+                  470,
+                  308,
+                  198,
+                  262,
+                  770,
+                  510,
+                  286,
+                  470,
+                  75698,
+                  1445,
+                  12,
+                  16,
+                  8,
+                  488,
+                  75698,
+                  1445,
+                  12,
+                  17,
+                  692,
+                  750,
+                  2629,
+                  761,
+                  579,
+                  39345
+                ],
+                "text": "    if n <= 1:\n        return n\n    else:\n        return fibonacci(n-1) + fibonacci(n-2)\n\ndef sum_fibonacci"
+              },
+              {
+                "prompt": "Q: What is 17 * 23?\nA:",
+                "token_ids": [
+                  220,
+                  18,
+                  24,
+                  16,
+                  198,
+                  840,
+                  20772,
+                  1246,
+                  582,
+                  17331,
+                  518,
+                  419,
+                  4226,
+                  1447,
+                  1249,
+                  11625,
+                  279,
+                  3491,
+                  220,
+                  16,
+                  22,
+                  353,
+                  220,
+                  17,
+                  18,
+                  11,
+                  582,
+                  646,
+                  990,
+                  279,
+                  5297,
+                  46444
+                ],
+                "text": " 391\nExplain how we arrive at this answer:\n\nTo solve the problem 17 * 23, we can use the standard multiplication"
+              },
+              {
+                "prompt": "请用一句话解释什么是混合专家模型（MoE）。",
+                "token_ids": [
+                  6567,
+                  115,
+                  115,
+                  39762,
+                  101057,
+                  104949,
+                  9909,
+                  25612,
+                  36,
+                  7552,
+                  101158,
+                  44063,
+                  101213,
+                  101057,
+                  107232,
+                  33108,
+                  100034,
+                  71817,
+                  101164,
+                  33108,
+                  102102,
+                  9370,
+                  104949,
+                  3837,
+                  67338,
+                  44063,
+                  101213,
+                  101057,
+                  107232,
+                  33108,
+                  100034,
+                  71817
+                ],
+                "text": " 混合专家模型（MoE）是一种将多个专家的知识和经验进行融合和整合的模型，通过将多个专家的知识和经验进行"
+              }
+            ],
+            "ts": "2026-12-11 14:51:31",
+            "reference_match": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "common_prefixes": [
+              32,
+              32,
+              32,
+              32
+            ],
+            "required_prefix": 16,
+            "ok": true
+          },
+          "files": [
+            "csrc/layers/linear/fused_linear.cpp"
+          ],
+          "results": [
+            {
+              "tag": "L3_L7_L8_L9_patch-002_r0_long_decode_4k",
+              "case_tag": "long_decode_4k",
+              "batch_size": 1,
+              "input_len": 4096,
+              "output_len": 128,
+              "ttft_ms_mean": 14.704826474189758,
+              "ttft_ms_median": 15.04737138748169,
+              "tpot_ms_mean": 2.8199189056561687,
+              "tpot_ms_median": 2.821832191287063,
+              "decode_tok_s": 354.6265908067748,
+              "decode_tok_s_median": 354.37968391164003,
+              "decode_tok_s_samples": [
+                357.0824359863331,
+                355.2615011541337,
+                352.52012071548285,
+                354.37968391164003,
+                353.8892122662843
+              ],
+              "total_tok_s": 333.0104546476423,
+              "wall_s_mean": 0.3813785552978516,
+              "gpu_peak_mb": 3528,
+              "gpu_util_mean": 29.1,
+              "correctness_probe": [
+                10339,
+                279,
+                6672,
+                1948,
+                39270,
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 0,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_base0",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_candidate0",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_candidate1",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_base1",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_base2",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_candidate2",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_candidate3",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_base3",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_base4",
+                  "L3_L7_L8_L9_patch-002_r0_long_decode_4k_candidate4"
+                ],
+                "baseline_samples": [
+                  354.63103712080476,
+                  357.812559229937,
+                  352.2623878166221,
+                  360.607278289369,
+                  372.27442432019
+                ],
+                "candidate_samples": [
+                  357.0824359863331,
+                  355.2615011541337,
+                  352.52012071548285,
+                  354.37968391164003,
+                  353.8892122662843
+                ],
+                "paired_speedups": [
+                  1.0069125333344506,
+                  0.9928704065578539,
+                  1.0007316503486456,
+                  0.9827302587810454,
+                  0.950613819126901
+                ],
+                "median_speedup": 0.9904059395632031,
+                "p25_gain": -0.017269741218954637,
+                "p75_gain": 0.0007316503486456405,
+                "ci95_gain": [
+                  -0.03170315010076019,
+                  0.0016317547848092805
+                ],
+                "noise_floor": 0.00889158870213867,
+                "baseline_mad": 0.00889158870213867,
+                "candidate_mad": 0.002488340281700702,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 1,
+                "input_len": 4096,
+                "output_len": 128,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 359.5175373553846,
+                "decode_tok_s_median": 357.812559229937,
+                "decode_tok_s_samples": [
+                  354.63103712080476,
+                  357.812559229937,
+                  352.2623878166221,
+                  360.607278289369,
+                  372.27442432019
+                ],
+                "tpot_ms_mean": 2.782534966318626,
+                "tpot_ms_median": 2.794759362701356,
+                "ttft_ms_mean": 14.581385254859924,
+                "ttft_ms_median": 14.957204461097717,
+                "total_tok_s": 338.2092229548167,
+                "wall_s_mean": 0.37573444843292236,
+                "gpu_peak_mb": 3528,
+                "gpu_util_mean": 12.1,
+                "correctness_probe": [
+                  10339,
+                  279,
+                  6672,
+                  1948,
+                  39270,
+                  323,
+                  63762,
+                  304,
+                  3460,
+                  4128,
+                  1614,
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976
+                ]
+              }
+            },
+            {
+              "tag": "L3_L7_L8_L9_patch-002_r0_long_prefill_8k",
+              "case_tag": "long_prefill_8k",
+              "batch_size": 1,
+              "input_len": 8192,
+              "output_len": 32,
+              "ttft_ms_mean": 16.794580221176147,
+              "ttft_ms_median": 17.116710543632507,
+              "tpot_ms_mean": 2.8531545592892558,
+              "tpot_ms_median": 2.841803335374401,
+              "decode_tok_s": 350.5170827144437,
+              "decode_tok_s_median": 351.8892343999069,
+              "decode_tok_s_samples": [
+                353.7222189350118,
+                351.8892343999069,
+                347.0674635990985,
+                346.49236088672734,
+                353.4141357514737
+              ],
+              "total_tok_s": 284.6322273501527,
+              "wall_s_mean": 0.1089150995016098,
+              "gpu_peak_mb": 3784,
+              "gpu_util_mean": 2.4,
+              "correctness_probe": [
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13,
+                220,
+                1446
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 0,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_base0",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_candidate0",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_candidate1",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_base1",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_base2",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_candidate2",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_candidate3",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_base3",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_base4",
+                  "L3_L7_L8_L9_patch-002_r0_long_prefill_8k_candidate4"
+                ],
+                "baseline_samples": [
+                  359.84836231032233,
+                  340.546007088956,
+                  354.42656684541544,
+                  348.82212153288424,
+                  346.20002163360334
+                ],
+                "candidate_samples": [
+                  353.7222189350118,
+                  351.8892343999069,
+                  347.0674635990985,
+                  346.49236088672734,
+                  353.4141357514737
+                ],
+                "paired_speedups": [
+                  0.9829757641913971,
+                  1.033308942330332,
+                  0.9792365924715609,
+                  0.993321063939641,
+                  1.0208379944167227
+                ],
+                "median_speedup": 1.0087927705202422,
+                "p25_gain": -0.017024235808602906,
+                "p75_gain": 0.020837994416722738,
+                "ci95_gain": [
+                  -0.01645084454688859,
+                  0.020748117119823228
+                ],
+                "noise_floor": 0.016066771476254706,
+                "baseline_mad": 0.016066771476254706,
+                "candidate_mad": 0.0052089815655508385,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 1,
+                "input_len": 8192,
+                "output_len": 32,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 349.9686158822363,
+                "decode_tok_s_median": 348.82212153288424,
+                "decode_tok_s_samples": [
+                  359.84836231032233,
+                  340.546007088956,
+                  354.42656684541544,
+                  348.82212153288424,
+                  346.20002163360334
+                ],
+                "tpot_ms_mean": 2.858432454447592,
+                "tpot_ms_median": 2.866790659966007,
+                "ttft_ms_mean": 16.84495508670807,
+                "ttft_ms_median": 17.14038848876953,
+                "total_tok_s": 284.57565598180014,
+                "wall_s_mean": 0.10897941887378693,
+                "gpu_peak_mb": 3784,
+                "gpu_util_mean": 1.0,
+                "correctness_probe": [
+                  304,
+                  3460,
+                  4128,
+                  1614,
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976,
+                  18225,
+                  311,
+                  7269,
+                  2176,
+                  13,
+                  220,
+                  1446
+                ]
+              }
+            },
+            {
+              "tag": "L3_L7_L8_L9_patch-002_r0_long_bs4_2k",
+              "case_tag": "long_bs4_2k",
+              "batch_size": 4,
+              "input_len": 2048,
+              "output_len": 64,
+              "ttft_ms_mean": 12.358757853507996,
+              "ttft_ms_median": 12.427866458892822,
+              "tpot_ms_mean": 3.287650148073832,
+              "tpot_ms_median": 3.3166134168231296,
+              "decode_tok_s": 1217.02411117131,
+              "decode_tok_s_median": 1206.0495141551537,
+              "decode_tok_s_samples": [
+                1241.285587451909,
+                1191.8503326397085,
+                1206.0495141551537,
+                1241.9737533193909,
+                1203.9613682903887
+              ],
+              "total_tok_s": 1107.5677911824,
+              "wall_s_mean": 0.22759320139884948,
+              "gpu_peak_mb": 3892,
+              "gpu_util_mean": 12.2,
+              "correctness_probe": [
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13,
+                220,
+                1446,
+                525,
+                264,
+                10950,
+                17847
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 0,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_base0",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_candidate0",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_candidate1",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_base1",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_base2",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_candidate2",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_candidate3",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_base3",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_base4",
+                  "L3_L7_L8_L9_patch-002_r0_long_bs4_2k_candidate4"
+                ],
+                "baseline_samples": [
+                  1218.6679876071037,
+                  1167.3499487472588,
+                  1237.196991298363,
+                  1210.4429486295346,
+                  1363.318783738977
+                ],
+                "candidate_samples": [
+                  1241.285587451909,
+                  1191.8503326397085,
+                  1206.0495141551537,
+                  1241.9737533193909,
+                  1203.9613682903887
+                ],
+                "paired_speedups": [
+                  1.0185592795370095,
+                  1.020988036979607,
+                  0.9748241570564103,
+                  1.0260489804377444,
+                  0.8831106727572977
+                ],
+                "median_speedup": 0.9896456839924656,
+                "p25_gain": -0.025175842943589655,
+                "p75_gain": 0.02098803697960694,
+                "ci95_gain": [
+                  -0.06995896884679043,
+                  0.02252666287434244
+                ],
+                "noise_floor": 0.015204308211657885,
+                "baseline_mad": 0.015204308211657885,
+                "candidate_mad": 0.011773298980508102,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 4,
+                "input_len": 2048,
+                "output_len": 64,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 1239.3953320042474,
+                "decode_tok_s_median": 1218.6679876071037,
+                "decode_tok_s_samples": [
+                  1218.6679876071037,
+                  1167.3499487472588,
+                  1237.196991298363,
+                  1210.4429486295346,
+                  1363.318783738977
+                ],
+                "tpot_ms_mean": 3.236108734494164,
+                "tpot_ms_median": 3.282272153430515,
+                "ttft_ms_mean": 11.921298503875732,
+                "ttft_ms_median": 12.450560927391052,
+                "total_tok_s": 1134.145446550256,
+                "wall_s_mean": 0.22299647629261016,
+                "gpu_peak_mb": 3892,
+                "gpu_util_mean": 22.2,
+                "correctness_probe": [
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976,
+                  18225,
+                  311,
+                  7269,
+                  2176,
+                  13,
+                  220,
+                  1446,
+                  525,
+                  264,
+                  10950,
+                  17847
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "hypotheses": [
+        {
+          "hypothesis": {
+            "hid": "L1_L4_L5_L6_L7_patch-001",
+            "title": "优化 fused_linear 的 rank 验证逻辑",
+            "kind": "patch",
+            "rationale": "当前 fused_linear 的 rank 验证逻辑存在性能开销，可能影响 GPU 利用率和吞吐量。通过优化该逻辑，可以减少不必要的计算和内存访问，从而提升整体性能。",
+            "payload": {
+              "files": [
+                "/data/models/Qwen2.5-0.5B-Instruct/csrc/layers/linear/fused_linear.cpp"
+              ],
+              "diff": "",
+              "llm_generated": true,
+              "generation_error": "源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/layers/linear/fused_linear.cpp"
+            },
+            "expected": "提升 GPU 利用率和吞吐量",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "generate",
+          "reason": "修复失败: 源码路径不在 allowlist: /data/models/Qwen2.5-0.5B-Instruct/csrc/layers/linear/fused_linear.cpp"
+        },
+        {
+          "hypothesis": {
+            "hid": "L2_L5_L6_L7_L8_config-001",
+            "title": "启用 Flash Attention 以优化注意力计算",
+            "kind": "config",
+            "rationale": "Flash Attention 能够显著优化注意力计算的效率，减少内存带宽压力并提升吞吐量。尽管之前尝试未达到预期效果，但结合当前硬件和模型配置，可能仍有优化空间。",
+            "payload": {
+              "extra_args": [
+                "--attn",
+                "flash-attn"
+              ],
+              "llm_generated": true
+            },
+            "expected": "提升注意力计算效率和吞吐量",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "screen",
+          "reason": "粗筛未通过：主用例 +4.65%，最差 -6.12%（2 对）",
+          "results": [
+            {
+              "tag": "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k",
+              "case_tag": "long_decode_4k",
+              "batch_size": 1,
+              "input_len": 4096,
+              "output_len": 128,
+              "ttft_ms_mean": 13.902634382247925,
+              "ttft_ms_median": 13.902634382247925,
+              "tpot_ms_mean": 2.689231685766085,
+              "tpot_ms_median": 2.689231685766085,
+              "decode_tok_s": 372.37716270487493,
+              "decode_tok_s_median": 372.37716270487493,
+              "decode_tok_s_samples": [
+                358.41185724512445,
+                386.3424681646254
+              ],
+              "total_tok_s": 352.1737635635944,
+              "wall_s_mean": 0.36135923862457275,
+              "gpu_peak_mb": 3528,
+              "gpu_util_mean": 10.75,
+              "correctness_probe": [
+                10339,
+                279,
+                6672,
+                1948,
+                39270,
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "flash-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 0,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k_base0",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k_candidate0",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k_candidate1",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_decode_4k_base1"
+                ],
+                "baseline_samples": [
+                  353.3499143223986,
+                  358.3374152736258
+                ],
+                "candidate_samples": [
+                  358.41185724512445,
+                  386.3424681646254
+                ],
+                "paired_speedups": [
+                  1.014325581293639,
+                  1.078152745700906
+                ],
+                "median_speedup": 1.0464628137085077,
+                "p25_gain": 0.03028237239545567,
+                "p75_gain": 0.062195954599089165,
+                "ci95_gain": [
+                  0.014325581293638923,
+                  0.07815274570090591
+                ],
+                "noise_floor": 0.03750312011163422,
+                "baseline_mad": 0.007007994583883174,
+                "candidate_mad": 0.03750312011163422,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 1,
+                "input_len": 4096,
+                "output_len": 128,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 355.84366479801224,
+                "decode_tok_s_median": 355.84366479801224,
+                "decode_tok_s_samples": [
+                  353.3499143223986,
+                  358.3374152736258
+                ],
+                "tpot_ms_mean": 2.8103608784713145,
+                "tpot_ms_median": 2.8103608784713145,
+                "ttft_ms_mean": 14.385983347892761,
+                "ttft_ms_median": 14.385983347892761,
+                "total_tok_s": 334.3523073736025,
+                "wall_s_mean": 0.3798484802246094,
+                "gpu_peak_mb": 3528,
+                "gpu_util_mean": 18.75,
+                "correctness_probe": [
+                  10339,
+                  279,
+                  6672,
+                  1948,
+                  39270,
+                  323,
+                  63762,
+                  304,
+                  3460,
+                  4128,
+                  1614,
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976
+                ]
+              }
+            },
+            {
+              "tag": "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k",
+              "case_tag": "long_prefill_8k",
+              "batch_size": 1,
+              "input_len": 8192,
+              "output_len": 32,
+              "ttft_ms_mean": 17.06419140100479,
+              "ttft_ms_median": 17.06419140100479,
+              "tpot_ms_mean": 2.8132858776277114,
+              "tpot_ms_median": 2.8132858776277114,
+              "decode_tok_s": 355.46451519209245,
+              "decode_tok_s_median": 355.46451519209245,
+              "decode_tok_s_samples": [
+                357.18034667035687,
+                353.7486837138281
+              ],
+              "total_tok_s": 287.5253253626819,
+              "wall_s_mean": 0.10782194882631302,
+              "gpu_peak_mb": 3784,
+              "gpu_util_mean": 0.0,
+              "correctness_probe": [
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13,
+                220,
+                1446
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "flash-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 0,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k_base0",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k_candidate0",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k_candidate1",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_prefill_8k_base1"
+                ],
+                "baseline_samples": [
+                  346.48064629649775,
+                  342.8115375507925
+                ],
+                "candidate_samples": [
+                  357.18034667035687,
+                  353.7486837138281
+                ],
+                "paired_speedups": [
+                  1.0308810910168498,
+                  1.0319042534016671
+                ],
+                "median_speedup": 1.0313899490577831,
+                "p25_gain": 0.031136881613054113,
+                "p75_gain": 0.031648462805462796,
+                "ci95_gain": [
+                  0.03088109101684977,
+                  0.03190425340166714
+                ],
+                "noise_floor": 0.005323009359000868,
+                "baseline_mad": 0.005323009359000868,
+                "candidate_mad": 0.004827011993974022,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 1,
+                "input_len": 8192,
+                "output_len": 32,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 344.64609192364514,
+                "decode_tok_s_median": 344.64609192364514,
+                "decode_tok_s_samples": [
+                  346.48064629649775,
+                  342.8115375507925
+                ],
+                "tpot_ms_mean": 2.9016093861672188,
+                "tpot_ms_median": 2.9016093861672188,
+                "ttft_ms_mean": 17.07412302494049,
+                "ttft_ms_median": 17.07412302494049,
+                "total_tok_s": 280.34387262183543,
+                "wall_s_mean": 0.11058317869901657,
+                "gpu_peak_mb": 3784,
+                "gpu_util_mean": 23.0,
+                "correctness_probe": [
+                  304,
+                  3460,
+                  4128,
+                  1614,
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976,
+                  18225,
+                  311,
+                  7269,
+                  2176,
+                  13,
+                  220,
+                  1446
+                ]
+              }
+            },
+            {
+              "tag": "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k",
+              "case_tag": "long_bs4_2k",
+              "batch_size": 4,
+              "input_len": 2048,
+              "output_len": 64,
+              "ttft_ms_mean": 12.476786971092224,
+              "ttft_ms_median": 12.476786971092224,
+              "tpot_ms_mean": 3.296968482789539,
+              "tpot_ms_median": 3.296968482789539,
+              "decode_tok_s": 1213.2357820637524,
+              "decode_tok_s_median": 1213.2357820637524,
+              "decode_tok_s_samples": [
+                1213.012354964605,
+                1213.4592091628997
+              ],
+              "total_tok_s": 1102.8982620575816,
+              "wall_s_mean": 0.22848906368017197,
+              "gpu_peak_mb": 3892,
+              "gpu_util_mean": 35.75,
+              "correctness_probe": [
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13,
+                220,
+                1446,
+                525,
+                264,
+                10950,
+                17847
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "flash-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 0,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k_base0",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k_candidate0",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k_candidate1",
+                  "L2_L5_L6_L7_L8_config-001_r0_screen_long_bs4_2k_base1"
+                ],
+                "baseline_samples": [
+                  1364.2588929271794,
+                  1220.3456242483983
+                ],
+                "candidate_samples": [
+                  1213.012354964605,
+                  1213.4592091628997
+                ],
+                "paired_speedups": [
+                  0.8891364837372935,
+                  0.9943569961257985
+                ],
+                "median_speedup": 0.9388173501991405,
+                "p25_gain": -0.08455838816558026,
+                "p75_gain": -0.03194813197132773,
+                "ci95_gain": [
+                  -0.11086351626270652,
+                  -0.005643003874201469
+                ],
+                "noise_floor": 0.055680963072852516,
+                "baseline_mad": 0.055680963072852516,
+                "candidate_mad": 0.00018415801977689198,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 4,
+                "input_len": 2048,
+                "output_len": 64,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 1292.3022585877889,
+                "decode_tok_s_median": 1292.3022585877889,
+                "decode_tok_s_samples": [
+                  1364.2588929271794,
+                  1220.3456242483983
+                ],
+                "tpot_ms_mean": 3.104877377313281,
+                "tpot_ms_median": 3.104877377313281,
+                "ttft_ms_mean": 11.84159517288208,
+                "ttft_ms_median": 11.84159517288208,
+                "total_tok_s": 1187.6113322124063,
+                "wall_s_mean": 0.21311914175748825,
+                "gpu_peak_mb": 3892,
+                "gpu_util_mean": 5.5,
+                "correctness_probe": [
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976,
+                  18225,
+                  311,
+                  7269,
+                  2176,
+                  13,
+                  220,
+                  1446,
+                  525,
+                  264,
+                  10950,
+                  17847
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "hypothesis": {
+            "hid": "L3_L6_L7_L8_L9_config-001",
+            "title": "启用 chunked prefill 以优化长输入处理",
+            "kind": "config",
+            "rationale": "长输入处理时，prefill 阶段的 TTFT 高，可能影响整体吞吐量。启用 chunked prefill 可以将长输入分割为多个小块，减少内存压力并提升处理效率。",
+            "payload": {
+              "extra_args": [
+                "--chunked-prefill-size",
+                "256"
+              ],
+              "llm_generated": true
+            },
+            "expected": "降低 TTFT 并提升长输入处理吞吐量",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "judge",
+          "speedup": -0.0034,
+          "speedups": {
+            "long_decode_4k": -0.0034,
+            "long_prefill_8k": 0.0037,
+            "long_bs4_2k": 0.0042
+          },
+          "paired_p25": {
+            "long_decode_4k": -0.0134,
+            "long_prefill_8k": -0.0169,
+            "long_bs4_2k": -0.0604
+          },
+          "ci95": {
+            "long_decode_4k": [
+              -0.0177,
+              0.0107
+            ],
+            "long_prefill_8k": [
+              -0.0148,
+              0.0966
+            ],
+            "long_bs4_2k": [
+              -0.0623,
+              0.0052
+            ]
+          },
+          "noise_floor": {
+            "long_decode_4k": 0.0062,
+            "long_prefill_8k": 0.02,
+            "long_bs4_2k": 0.0134
+          },
+          "holdout": null,
+          "memory_regress": 0.0,
+          "memory_delta_mb": 0.0,
+          "reason": "主用例 median 吞吐 -0.34%（噪声地板 3.00%，CI95 下界 -1.77%），成对 p25 -1.34%，最差用例 -0.34%，显存回退 +0.00%（+0MB）",
+          "build": null,
+          "baseline_build": null,
+          "correct": {
+            "model": "Qwen2.5-0.5B-Instruct",
+            "max_tokens": 32,
+            "cases": [
+              {
+                "prompt": "The capital of France is",
+                "token_ids": [
+                  12095,
+                  13,
+                  1084,
+                  374,
+                  279,
+                  7772,
+                  3283,
+                  304,
+                  279,
+                  1879,
+                  553,
+                  7042,
+                  13,
+                  1084,
+                  374,
+                  1083,
+                  279,
+                  6722,
+                  315,
+                  279,
+                  3146,
+                  315,
+                  9625,
+                  13,
+                  1084,
+                  374,
+                  7407,
+                  304,
+                  279,
+                  9806,
+                  315,
+                  9625
+                ],
+                "text": " Paris. It is the largest city in the world by population. It is also the capital of the country of France. It is located in the south of France"
+              },
+              {
+                "prompt": "def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n",
+                "token_ids": [
+                  262,
+                  421,
+                  308,
+                  2651,
+                  220,
+                  16,
+                  510,
+                  286,
+                  470,
+                  308,
+                  198,
+                  262,
+                  770,
+                  510,
+                  286,
+                  470,
+                  75698,
+                  1445,
+                  12,
+                  16,
+                  8,
+                  488,
+                  75698,
+                  1445,
+                  12,
+                  17,
+                  692,
+                  750,
+                  2629,
+                  761,
+                  579,
+                  39345
+                ],
+                "text": "    if n <= 1:\n        return n\n    else:\n        return fibonacci(n-1) + fibonacci(n-2)\n\ndef sum_fibonacci"
+              },
+              {
+                "prompt": "Q: What is 17 * 23?\nA:",
+                "token_ids": [
+                  220,
+                  18,
+                  24,
+                  16,
+                  198,
+                  840,
+                  20772,
+                  1246,
+                  582,
+                  17331,
+                  518,
+                  419,
+                  4226,
+                  1447,
+                  1249,
+                  11625,
+                  279,
+                  3491,
+                  220,
+                  16,
+                  22,
+                  353,
+                  220,
+                  17,
+                  18,
+                  11,
+                  582,
+                  646,
+                  990,
+                  279,
+                  5297,
+                  46444
+                ],
+                "text": " 391\nExplain how we arrive at this answer:\n\nTo solve the problem 17 * 23, we can use the standard multiplication"
+              },
+              {
+                "prompt": "请用一句话解释什么是混合专家模型（MoE）。",
+                "token_ids": [
+                  6567,
+                  115,
+                  115,
+                  39762,
+                  101057,
+                  104949,
+                  9909,
+                  25612,
+                  36,
+                  7552,
+                  101158,
+                  44063,
+                  101213,
+                  101057,
+                  107232,
+                  33108,
+                  100034,
+                  71817,
+                  101164,
+                  33108,
+                  102102,
+                  9370,
+                  104949,
+                  3837,
+                  67338,
+                  44063,
+                  101213,
+                  101057,
+                  107232,
+                  33108,
+                  100034,
+                  71817
+                ],
+                "text": " 混合专家模型（MoE）是一种将多个专家的知识和经验进行融合和整合的模型，通过将多个专家的知识和经验进行"
+              }
+            ],
+            "ts": "2026-12-11 14:57:05",
+            "reference_match": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "common_prefixes": [
+              32,
+              32,
+              32,
+              32
+            ],
+            "required_prefix": 16,
+            "ok": true
+          },
+          "files": null,
+          "results": [
+            {
+              "tag": "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k",
+              "case_tag": "long_decode_4k",
+              "batch_size": 1,
+              "input_len": 4096,
+              "output_len": 128,
+              "ttft_ms_mean": 5.8191269636154175,
+              "ttft_ms_median": 5.968749523162842,
+              "tpot_ms_mean": 2.798447247565262,
+              "tpot_ms_median": 2.8014752104526432,
+              "decode_tok_s": 357.3598287690586,
+              "decode_tok_s_median": 356.95479162866724,
+              "decode_tok_s_samples": [
+                356.40406032104204,
+                356.95479162866724,
+                358.86475019231005,
+                361.1760607628959,
+                353.3994809403778
+              ],
+              "total_tok_s": 343.5996680338161,
+              "wall_s_mean": 0.3696444988250732,
+              "gpu_peak_mb": 3304,
+              "gpu_util_mean": 24.2,
+              "correctness_probe": [
+                10339,
+                279,
+                6672,
+                1948,
+                39270,
+                323,
+                63762,
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 256,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_base0",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_candidate0",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_candidate1",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_base1",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_base2",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_candidate2",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_candidate3",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_base3",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_base4",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_decode_4k_candidate4"
+                ],
+                "baseline_samples": [
+                  357.1506101772447,
+                  360.41265102605314,
+                  368.31867913890756,
+                  353.0574279138967,
+                  358.1893014741327
+                ],
+                "candidate_samples": [
+                  356.40406032104204,
+                  356.95479162866724,
+                  358.86475019231005,
+                  361.1760607628959,
+                  353.3994809403778
+                ],
+                "paired_speedups": [
+                  0.9979097057797769,
+                  0.9904058323492758,
+                  0.9743322033824083,
+                  1.022995218927894,
+                  0.9866276839815084
+                ],
+                "median_speedup": 0.9965534709150027,
+                "p25_gain": -0.013372316018491648,
+                "p75_gain": -0.00209029422022311,
+                "ci95_gain": [
+                  -0.017737570344744456,
+                  0.010704609308993395
+                ],
+                "noise_floor": 0.006207191400664948,
+                "baseline_mad": 0.006207191400664948,
+                "candidate_mad": 0.00535070156903709,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 1,
+                "input_len": 4096,
+                "output_len": 128,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 359.425733946047,
+                "decode_tok_s_median": 358.1893014741327,
+                "decode_tok_s_samples": [
+                  357.1506101772447,
+                  360.41265102605314,
+                  368.31867913890756,
+                  353.0574279138967,
+                  358.1893014741327
+                ],
+                "tpot_ms_mean": 2.7827593989259616,
+                "tpot_ms_median": 2.791819844658919,
+                "ttft_ms_mean": 14.259791374206543,
+                "ttft_ms_median": 13.967782258987427,
+                "total_tok_s": 337.33519280328954,
+                "wall_s_mean": 0.37664349675178527,
+                "gpu_peak_mb": 3528,
+                "gpu_util_mean": 15.2,
+                "correctness_probe": [
+                  10339,
+                  279,
+                  6672,
+                  1948,
+                  39270,
+                  323,
+                  63762,
+                  304,
+                  3460,
+                  4128,
+                  1614,
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976
+                ]
+              }
+            },
+            {
+              "tag": "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k",
+              "case_tag": "long_prefill_8k",
+              "batch_size": 1,
+              "input_len": 8192,
+              "output_len": 32,
+              "ttft_ms_mean": 7.229816913604736,
+              "ttft_ms_median": 7.527291774749756,
+              "tpot_ms_mean": 2.709521785859139,
+              "tpot_ms_median": 2.782173695102815,
+              "decode_tok_s": 369.57083683396365,
+              "decode_tok_s_median": 359.4311892748469,
+              "decode_tok_s_samples": [
+                357.3621434430277,
+                391.2175418926968,
+                359.4311892748469,
+                359.2768755450785,
+                380.56643401416846
+              ],
+              "total_tok_s": 330.7565712751354,
+              "wall_s_mean": 0.09394584894180298,
+              "gpu_peak_mb": 3304,
+              "gpu_util_mean": 31.2,
+              "correctness_probe": [
+                304,
+                3460,
+                4128,
+                1614,
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13,
+                220,
+                1446
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 256,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_base0",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_candidate0",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_candidate1",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_base1",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_base2",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_candidate2",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_candidate3",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_base3",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_base4",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_prefill_8k_candidate4"
+                ],
+                "baseline_samples": [
+                  365.2765337006978,
+                  343.17118897457647,
+                  365.62518886499277,
+                  358.10924564450636,
+                  352.4604309916162
+                ],
+                "candidate_samples": [
+                  357.3621434430277,
+                  391.2175418926968,
+                  359.4311892748469,
+                  359.2768755450785,
+                  380.56643401416846
+                ],
+                "paired_speedups": [
+                  0.9783331543981552,
+                  1.1400069541434603,
+                  0.983059155170972,
+                  1.0032605410633024,
+                  1.0797422931801977
+                ],
+                "median_speedup": 1.0036914535059305,
+                "p25_gain": -0.016940844829028023,
+                "p75_gain": 0.07974229318019765,
+                "ci95_gain": [
+                  -0.01479096795968866,
+                  0.09656446215631012
+                ],
+                "noise_floor": 0.020014250241688552,
+                "baseline_mad": 0.020014250241688552,
+                "candidate_mad": 0.005756444887249371,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 1,
+                "input_len": 8192,
+                "output_len": 32,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 356.9285176352779,
+                "decode_tok_s_median": 358.10924564450636,
+                "decode_tok_s_samples": [
+                  365.2765337006978,
+                  343.17118897457647,
+                  365.62518886499277,
+                  358.10924564450636,
+                  352.4604309916162
+                ],
+                "tpot_ms_mean": 2.8032665291140155,
+                "tpot_ms_median": 2.79244395994371,
+                "ttft_ms_mean": 16.092878580093384,
+                "ttft_ms_median": 15.89001715183258,
+                "total_tok_s": 292.84753049797735,
+                "wall_s_mean": 0.10597456991672516,
+                "gpu_peak_mb": 3784,
+                "gpu_util_mean": 7.8,
+                "correctness_probe": [
+                  304,
+                  3460,
+                  4128,
+                  1614,
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976,
+                  18225,
+                  311,
+                  7269,
+                  2176,
+                  13,
+                  220,
+                  1446
+                ]
+              }
+            },
+            {
+              "tag": "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k",
+              "case_tag": "long_bs4_2k",
+              "batch_size": 4,
+              "input_len": 2048,
+              "output_len": 64,
+              "ttft_ms_mean": 12.108609080314636,
+              "ttft_ms_median": 12.276217341423035,
+              "tpot_ms_mean": 3.2662890260181734,
+              "tpot_ms_median": 3.265088749310327,
+              "decode_tok_s": 1224.8638534674285,
+              "decode_tok_s_median": 1225.0815543206613,
+              "decode_tok_s_samples": [
+                1225.0815543206613,
+                1219.7779808565188,
+                1241.5159546602456,
+                1241.7667401995573,
+                1196.1770373001596
+              ],
+              "total_tok_s": 1114.6077009268479,
+              "wall_s_mean": 0.22612975537776947,
+              "gpu_peak_mb": 3476,
+              "gpu_util_mean": 31.6,
+              "correctness_probe": [
+                44378,
+                11,
+                323,
+                2968,
+                14976,
+                18225,
+                311,
+                7269,
+                2176,
+                13,
+                220,
+                1446,
+                525,
+                264,
+                10950,
+                17847
+              ],
+              "config": {
+                "enable_graph": true,
+                "attn": "paged-attn",
+                "num_blocks": 512,
+                "block_size": 256,
+                "dtype": "bfloat16",
+                "pre_transpose": false,
+                "prefix_caching": true,
+                "chunked_prefill_size": 256,
+                "mixed_batching": false,
+                "draft_model": false,
+                "num_draft_tokens": 4
+              },
+              "ok": true,
+              "ab": {
+                "ok": true,
+                "raw_tags": [
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_base0",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_candidate0",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_candidate1",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_base1",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_base2",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_candidate2",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_candidate3",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_base3",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_base4",
+                  "L3_L6_L7_L8_L9_config-001_r0_long_bs4_2k_candidate4"
+                ],
+                "baseline_samples": [
+                  1214.3428318343108,
+                  1334.6541733844222,
+                  1321.3023802365549,
+                  1219.9585413735756,
+                  1218.7697787727618
+                ],
+                "candidate_samples": [
+                  1225.0815543206613,
+                  1219.7779808565188,
+                  1241.5159546602456,
+                  1241.7667401995573,
+                  1196.1770373001596
+                ],
+                "paired_speedups": [
+                  1.0088432378442331,
+                  0.9139281209928712,
+                  0.9396153168497093,
+                  1.0178761802851328,
+                  0.9814626668086962
+                ],
+                "median_speedup": 1.0041993336440087,
+                "p25_gain": -0.06038468315029066,
+                "p75_gain": 0.008843237844233132,
+                "ci95_gain": [
+                  -0.06229009150122853,
+                  0.005218876837509936
+                ],
+                "noise_floor": 0.013414943912609608,
+                "baseline_mad": 0.004603197034009008,
+                "candidate_mad": 0.013414943912609608,
+                "order": "base-first on even pairs, candidate-first on odd pairs",
+                "processes": "independent; one measured run per process"
+              },
+              "ab_baseline": {
+                "batch_size": 4,
+                "input_len": 2048,
+                "output_len": 64,
+                "config": {
+                  "enable_graph": true,
+                  "attn": "paged-attn",
+                  "num_blocks": 512,
+                  "block_size": 256,
+                  "dtype": "bfloat16",
+                  "pre_transpose": false,
+                  "prefix_caching": true,
+                  "chunked_prefill_size": 0,
+                  "mixed_batching": false,
+                  "draft_model": false,
+                  "num_draft_tokens": 4
+                },
+                "decode_tok_s": 1261.8055411203252,
+                "decode_tok_s_median": 1219.9585413735756,
+                "decode_tok_s_samples": [
+                  1214.3428318343108,
+                  1334.6541733844222,
+                  1321.3023802365549,
+                  1219.9585413735756,
+                  1218.7697787727618
+                ],
+                "tpot_ms_mean": 3.175821569230821,
+                "tpot_ms_median": 3.27879994634598,
+                "ttft_ms_mean": 11.96821928024292,
+                "ttft_ms_median": 12.411072850227356,
+                "total_tok_s": 1157.0775094979242,
+                "wall_s_mean": 0.21840155720710755,
+                "gpu_peak_mb": 3892,
+                "gpu_util_mean": 27.0,
+                "correctness_probe": [
+                  44378,
+                  11,
+                  323,
+                  2968,
+                  14976,
+                  18225,
+                  311,
+                  7269,
+                  2176,
+                  13,
+                  220,
+                  1446,
+                  525,
+                  264,
+                  10950,
+                  17847
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "config": {
+    "workdir": "/data/work/InfiniLM-agent",
+    "infini_root": "/data/infini",
+    "python": "python3",
+    "cuda_path": "/usr/local/cuda/bin",
+    "build": {
+      "script": "scripts/agent_build.sh",
+      "timeout_s": 3600,
+      "jobs": 8,
+      "check_cmd": "cd {workdir} && INFINI_ROOT={infini_root} LD_LIBRARY_PATH={infini_root}/lib:$LD_LIBRARY_PATH PYTHONPATH={workdir}/python:$PYTHONPATH python -c \"import infinilm; print('import-ok')\""
+    },
+    "bench": {
+      "model": "/data/models/Qwen2.5-0.5B-Instruct",
+      "device": "cuda",
+      "dtype": "bfloat16",
+      "cases": [
+        {
+          "batch_size": 1,
+          "input_len": 4096,
+          "output_len": 128,
+          "tag": "long_decode_4k"
+        },
+        {
+          "batch_size": 1,
+          "input_len": 8192,
+          "output_len": 32,
+          "tag": "long_prefill_8k"
+        },
+        {
+          "batch_size": 4,
+          "input_len": 2048,
+          "output_len": 64,
+          "tag": "long_bs4_2k"
+        }
+      ],
+      "holdout_cases": [
+        {
+          "batch_size": 1,
+          "input_len": 6144,
+          "output_len": 64,
+          "tag": "hold_decode_6k"
+        },
+        {
+          "batch_size": 2,
+          "input_len": 3072,
+          "output_len": 32,
+          "tag": "hold_bs2_3k"
+        }
+      ],
+      "holdout_ab_repeat": 3,
+      "repeat": 3,
+      "warmup": 1,
+      "ab_repeat": 5,
+      "ab_repeat_screen": 2,
+      "quant_model": "/data/models/Qwen2.5-0.5B-Instruct-GPTQ-Int4"
+    },
+    "llm": {
+      "provider": "openai",
+      "base_url": "http://127.0.0.1:8000/v1",
+      "api_key_env": "AGENT_LLM_API_KEY",
+      "model": "Qwen3-8B",
+      "temperature": 0.2,
+      "max_tokens": 4096,
+      "timeout_s": 600,
+      "require_success": true,
+      "disable_thinking": true,
+      "managed_server": true,
+      "server_model": "/data/models/Qwen3-8B",
+      "server_host": "127.0.0.1",
+      "server_port": 8000,
+      "server_startup_timeout_s": 900,
+      "server_num_blocks": 96,
+      "server_max_cache_len": 32768,
+      "server_extra_args": []
+    },
+    "thresholds": {
+      "min_speedup": 0.03,
+      "correctness_prefix": 16,
+      "max_mem_regress": 0.05,
+      "noise_z": 2.0,
+      "max_noise_floor": 0.05,
+      "holdout_min_gain": 0.0,
+      "holdout_worst_gain": -0.02
+    },
+    "max_rounds": 3,
+    "time_budget_s": 10800,
+    "runs_dir": "runs",
+    "memory_file": "memory.jsonl",
+    "archive_file": "archive.jsonl",
+    "candidates_per_round": 3,
+    "stop_after_accept": true,
+    "initial_extra_args": [
+      "--enable-graph"
+    ],
+    "worktree_root": "/data/work/.agent_worktrees",
+    "max_patch_repairs": 2,
+    "patch_allowed_roots": [
+      "csrc/",
+      "python/infinilm/"
+    ],
+    "patch_max_files": 1
+  }
+}

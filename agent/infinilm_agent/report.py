@@ -17,7 +17,9 @@ def render(summary_path: str, out_path: str) -> str:
         f"- 已接受配置: `{(' '.join(s.get('best_config') or [])) or '(无)'}`",
         f"- 迭代轮数: {len(s.get('rounds', []))}",
         "",
-        "## 1. 基线性能（原始配置）",
+        "## 1. 基线性能（当前已接受配置）",
+        "",
+        f"基线命令参数: `{(' '.join(s.get('best_config') or [])) or '（原始配置，无额外参数）'}`",
         "",
         "| 用例 | TTFT(ms) | TPOT(ms) | decode tok/s | 总吞吐 tok/s | 显存(MB) |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -53,22 +55,24 @@ def render(summary_path: str, out_path: str) -> str:
     for rnd in s.get("rounds", []):
         lines.append(f"### Round {rnd['round']}")
         lines.append("")
-        lines.append("| 实验 | 方案 | 类型 | 结论 | 主用例吞吐变化 | 说明 |")
-        lines.append("| --- | --- | --- | --- | --- | --- |")
+        lines.append("| 实验 | 方案 | 类型 | 阶段 | 结论 | 主用例吞吐变化 | 说明 |")
+        lines.append("| --- | --- | --- | --- | --- | --- | --- |")
         for item in rnd.get("hypotheses", []):
             h = item.get("hypothesis", {})
             sp = item.get("speedup")
             sp_s = "-" if sp is None else f"{sp:+.2%}"
             lines.append(f"| {h.get('hid')} | {h.get('title')} | {h.get('kind')} | "
-                         f"{item.get('decision')} | {sp_s} | "
-                         f"{str(item.get('reason', ''))[:80]} |")
+                         f"{item.get('stage')} | {item.get('decision')} | {sp_s} | "
+                         f"{str(item.get('reason', ''))[:110]} |")
         lines.append("")
 
     lines += [
         "## 4. 结论",
         "",
-        "接受标准：主用例 decode 吞吐提升 ≥3%、任一用例回退不超 2%、"
-        "显存不出现实质回退。被接受的优化以配置/提交形式沉淀，"
+        "接受标准：主用例 decode 吞吐提升 ≥ max(3%, 2×测量噪声)，"
+        "bootstrap 95% 下界 > 0，成对 p25 ≥ 0，最差用例回退 ≤ 2%，"
+        "显存不出现实质回退；搜索集通过后还必须在未参与筛选的留出负载上不退化。"
+        "被接受的优化以配置/提交形式沉淀，"
         "逐条实验的补丁、构建日志、基准 JSON 与规划记录都在本 run 目录下，"
         "可用 `agent/configs/*.json` 复现。",
     ]

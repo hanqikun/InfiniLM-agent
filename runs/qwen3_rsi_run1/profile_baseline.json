@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "source": "nsys",
+  "kernels": [
+    {
+      "time_pct": 64.3,
+      "total_ms": 138.108029,
+      "count": 6224.0,
+      "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)6"
+    },
+    {
+      "time_pct": 11.0,
+      "total_ms": 23.733116,
+      "count": 6096.0,
+      "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)7"
+    },
+    {
+      "time_pct": 8.8,
+      "total_ms": 18.845289,
+      "count": 3048.0,
+      "name": "void infini_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<(int)64, (int)64, (int)256, (int)4, (bool)0, (bool)0, cutlass::bfloat16_t, Flash_kernel_trai"
+    },
+    {
+      "time_pct": 5.8,
+      "total_ms": 12.524929,
+      "count": 6144.0,
+      "name": "void infini::ops::FusedAddRmsNormKernel<(unsigned int)1024, (infini::rt::Device::Type)1, float, __nv_bfloat16>(T4 *, long, T4 *, long, const T4 *, unsigned long"
+    },
+    {
+      "time_pct": 2.7,
+      "total_ms": 5.714612,
+      "count": 3072.0,
+      "name": "void infini::ops::AddKernel<(infini::rt::Device::Type)1, __nv_bfloat16, (unsigned int)1024>(T2 *, const T2 *, const T2 *, const unsigned long *, const unsigned "
+    },
+    {
+      "time_pct": 2.1,
+      "total_ms": 4.461325,
+      "count": 3072.0,
+      "name": "void infini::ops::ReshapeAndCacheFlashKernel<__nv_bfloat16, (int)1024>(T1 *, T1 *, const T1 *, const T1 *, const long *, unsigned long, unsigned long, unsigned "
+    },
+    {
+      "time_pct": 2.0,
+      "total_ms": 4.388332,
+      "count": 3072.0,
+      "name": "void infini::ops::RotaryEmbeddingKernel<(infini::rt::Device::Type)1, __nv_bfloat16, __nv_bfloat16, (bool)1>(const long *, T2 *, T2 *, const T3 *, long, long, lo"
+    },
+    {
+      "time_pct": 2.0,
+      "total_ms": 4.314831,
+      "count": 3072.0,
+      "name": "void infini::ops::SiluAndMulKernel<(infini::rt::Device::Type)1, __nv_bfloat16, (unsigned int)1024>(T2 *, const T2 *, const unsigned long *, const unsigned long "
+    },
+    {
+      "time_pct": 0.3,
+      "total_ms": 0.724549,
+      "count": 24.0,
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8>(T1::Params)"
+    },
+    {
+      "time_pct": 0.2,
+      "total_ms": 0.368612,
+      "count": 128.0,
+      "name": "void infini::ops::nvidia_argmax_detail::PartialsKernel<__nv_bfloat16>(const T1 *, infini::ops::nvidia_argmax_detail::Candidate *, int, int, int)"
+    },
+    {
+      "time_pct": 0.2,
+      "total_ms": 0.332097,
+      "count": 24.0,
+      "name": "ampere_s16816gemm_bf16_128x64_ldg8_stages_32x6_tn"
+    },
+    {
+      "time_pct": 0.1,
+      "total_ms": 0.282659,
+      "count": 48.0,
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_bf16_64x64_32x6_tn_align8>(T1::Params)"
+    },
+    {
+      "time_pct": 0.1,
+      "total_ms": 0.241376,
+      "count": 128.0,
+      "name": "void infini::ops::RmsNormKernel<(unsigned int)1024, (infini::rt::Device::Type)1, float, __nv_bfloat16, __nv_bfloat16>(T4 *, long, long, const T4 *, long, long, "
+    },
+    {
+      "time_pct": 0.1,
+      "total_ms": 0.211489,
+      "count": 128.0,
+      "name": "void infini::ops::EmbeddingContiguousKernel<(infini::rt::Device::Type)1, __nv_bfloat16, long>(T2 *, const T3 *, const T2 *, unsigned long, long, unsigned long, "
+    },
+    {
+      "time_pct": 0.1,
+      "total_ms": 0.206945,
+      "count": 128.0,
+      "name": "infini::ops::nvidia_argmax_detail::FinishKernel(const infini::ops::nvidia_argmax_detail::Candidate *, long *, int, int)"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "extra_args": [
+    "--enable-graph"
+  ],
+  "commit": "4c762dccbb3f8da097a838b32ad0480eab3c95c8",
+  "working_tree_diff": "best_working_tree.diff",
+  "accepted_patch_count": 0,
+  "cases": {
+    "bs1": {
+      "decode_tok_s": 512.0858493660933,
+      "gpu_peak_mb": 3304
+    },
+    "bs8": {
+      "decode_tok_s": 3008.132404298015,
+      "gpu_peak_mb": 3590
+    },
+    "prefill": {
+      "decode_tok_s": 467.8072202361797,
+      "gpu_peak_mb": 3368
+    }
+  }
+}

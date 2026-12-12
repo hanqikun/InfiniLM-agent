@@ -1,0 +1,13 @@
+diff --git a/csrc/layers/linear/fused_linear.cpp b/csrc/layers/linear/fused_linear.cpp
+--- a/csrc/layers/linear/fused_linear.cpp
++++ b/csrc/layers/linear/fused_linear.cpp
+@@ -15,6 +15,9 @@
+         throw std::logic_error("Fused Linear construction requires eager Runtime");
+     }
+     if (rank.device != runtime.device() || rank.tp_size <= 0 || rank.tp_rank < 0 || rank.tp_rank >= rank.tp_size) {
++        throw std::invalid_argument("Invalid explicit fused Linear rank/device");
++    }
++    if (rank.tp_size > 1 && rank.tp_rank >= rank.tp_size) {
+         throw std::invalid_argument("Invalid explicit fused Linear rank/device");
+     }
+ }

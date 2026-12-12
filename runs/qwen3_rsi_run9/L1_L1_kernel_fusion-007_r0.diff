@@ -1,0 +1,17 @@
+diff --git a/csrc/layers/linear/fused_linear.cpp b/csrc/layers/linear/fused_linear.cpp
+--- a/csrc/layers/linear/fused_linear.cpp
++++ b/csrc/layers/linear/fused_linear.cpp
+@@ -255,6 +255,13 @@
+         } catch (...) { std::terminate(); }
+         std::rethrow_exception(failure);
+     }
++    // Apply kernel fusion for QKV operations
++    if (register_fn_ && !split_infos_.empty()) {
++        params = this->split_params(split_infos_, tp_rank_, tp_size_, num_k_head_);
++        for (auto &sp : params) {
++            register_fn_(sp.full_name, std::move(sp.param));
++        }
++    }
+ }
+ 
+ // ---------------------------------------------------------

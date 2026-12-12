@@ -1,0 +1,70 @@
+{
+  "workdir": "/data/work/InfiniLM-agent",
+  "infini_root": "/data/infini",
+  "python": "python3",
+  "cuda_path": "/usr/local/cuda/bin",
+  "max_rounds": 3,
+  "time_budget_s": 10800,
+  "runs_dir": "runs",
+  "memory_file": "memory.jsonl",
+  "max_patch_repairs": 2,
+  "candidates_per_round": 3,
+  "stop_after_accept": true,
+  "patch_allowed_roots": ["csrc/", "python/infinilm/"],
+  "patch_max_files": 1,
+  "initial_extra_args": ["--enable-graph"],
+  "worktree_root": "/data/work/.agent_worktrees",
+  "build": {
+    "script": "scripts/agent_build.sh",
+    "timeout_s": 3600,
+    "jobs": 8
+  },
+  "bench": {
+    "model": "/data/models/Qwen2.5-0.5B-Instruct",
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "cases": [
+      {"batch_size": 1, "input_len": 4096, "output_len": 128, "tag": "long_decode_4k"},
+      {"batch_size": 1, "input_len": 8192, "output_len": 32, "tag": "long_prefill_8k"},
+      {"batch_size": 4, "input_len": 2048, "output_len": 64, "tag": "long_bs4_2k"}
+    ],
+    "repeat": 3,
+    "warmup": 1,
+    "ab_repeat": 5,
+    "ab_repeat_screen": 2,
+    "holdout_cases": [
+      {"batch_size": 1, "input_len": 6144, "output_len": 64, "tag": "hold_decode_6k"},
+      {"batch_size": 2, "input_len": 3072, "output_len": 32, "tag": "hold_bs2_3k"}
+    ],
+    "holdout_ab_repeat": 3,
+    "quant_model": "/data/models/Qwen2.5-0.5B-Instruct-GPTQ-Int4"
+  },
+  "llm": {
+    "provider": "openai",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "api_key_env": "AGENT_LLM_API_KEY",
+    "model": "Qwen3-8B",
+    "temperature": 0.2,
+    "max_tokens": 4096,
+    "timeout_s": 600,
+    "require_success": true,
+    "disable_thinking": true,
+    "managed_server": true,
+    "server_model": "/data/models/Qwen3-8B",
+    "server_host": "127.0.0.1",
+    "server_port": 8000,
+    "server_startup_timeout_s": 900,
+    "server_num_blocks": 96,
+    "server_max_cache_len": 32768,
+    "server_extra_args": []
+  },
+  "thresholds": {
+    "min_speedup": 0.03,
+    "correctness_prefix": 16,
+    "max_mem_regress": 0.05,
+    "noise_z": 2.0,
+    "max_noise_floor": 0.05,
+    "holdout_min_gain": 0.0,
+    "holdout_worst_gain": -0.02
+  }
+}

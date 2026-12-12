@@ -1,0 +1,5 @@
+[01:09:05] run_id=qwen3_rsi_run1 workdir=/data/work/InfiniLM-agent
+[01:09:05] 测量基线…
+[01:09:29] ===== Round 1 =====
+[01:09:41] [L1_enable-graph] 启用 CUDA 图以减少 decode_overhead (config, origin=Qwen3-8B)
+[01:11:15] 完成

@@ -1,0 +1,474 @@
+{
+  "run_id": "qwen3_rsi_run10",
+  "baseline": {
+    "bs1": {
+      "tag": "baseline_bs1",
+      "case_tag": "bs1",
+      "batch_size": 1,
+      "input_len": 128,
+      "output_len": 128,
+      "ttft_ms_mean": 4.006033142407735,
+      "ttft_ms_median": 4.001840949058533,
+      "tpot_ms_mean": 2.1460178721295255,
+      "tpot_ms_median": 2.160680106305701,
+      "decode_tok_s": 465.97934387549395,
+      "decode_tok_s_median": 462.81723846191437,
+      "decode_tok_s_samples": [
+        460.4227282443922,
+        462.81723846191437,
+        474.956403092702
+      ],
+      "total_tok_s": 455.7673084645914,
+      "wall_s_mean": 0.27865096429983777,
+      "gpu_peak_mb": 3304,
+      "gpu_util_mean": 41.5,
+      "correctness_probe": [
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    },
+    "bs8": {
+      "tag": "baseline_bs8",
+      "case_tag": "bs8",
+      "batch_size": 8,
+      "input_len": 128,
+      "output_len": 128,
+      "ttft_ms_mean": 9.117950995763143,
+      "ttft_ms_median": 9.306073188781738,
+      "tpot_ms_mean": 2.553392543880332,
+      "tpot_ms_median": 2.6381202335432756,
+      "decode_tok_s": 3133.0866141884253,
+      "decode_tok_s_median": 3032.4622427292293,
+      "decode_tok_s_samples": [
+        3376.0320109676745,
+        3016.1231154042803,
+        3032.4622427292293
+      ],
+      "total_tok_s": 2984.332277627596,
+      "wall_s_mean": 0.3404446641604106,
+      "gpu_peak_mb": 3590,
+      "gpu_util_mean": 14.4,
+      "correctness_probe": [
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    },
+    "prefill": {
+      "tag": "baseline_prefill",
+      "case_tag": "prefill",
+      "batch_size": 1,
+      "input_len": 1024,
+      "output_len": 64,
+      "ttft_ms_mean": 7.396628459294637,
+      "ttft_ms_median": 4.163846373558044,
+      "tpot_ms_mean": 2.130619353718228,
+      "tpot_ms_median": 2.110535190218971,
+      "decode_tok_s": 469.3470930200932,
+      "decode_tok_s_median": 473.813469035903,
+      "decode_tok_s_samples": [
+        460.361617230035,
+        473.813469035903,
+        474.13196427069494
+      ],
+      "total_tok_s": 438.96554243910003,
+      "wall_s_mean": 0.14351923763751984,
+      "gpu_peak_mb": 3368,
+      "gpu_util_mean": 40.0,
+      "correctness_probe": [
+        6672,
+        1948,
+        39270,
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    }
+  },
+  "best": {
+    "bs1": {
+      "tag": "baseline_bs1",
+      "case_tag": "bs1",
+      "batch_size": 1,
+      "input_len": 128,
+      "output_len": 128,
+      "ttft_ms_mean": 4.006033142407735,
+      "ttft_ms_median": 4.001840949058533,
+      "tpot_ms_mean": 2.1460178721295255,
+      "tpot_ms_median": 2.160680106305701,
+      "decode_tok_s": 465.97934387549395,
+      "decode_tok_s_median": 462.81723846191437,
+      "decode_tok_s_samples": [
+        460.4227282443922,
+        462.81723846191437,
+        474.956403092702
+      ],
+      "total_tok_s": 455.7673084645914,
+      "wall_s_mean": 0.27865096429983777,
+      "gpu_peak_mb": 3304,
+      "gpu_util_mean": 41.5,
+      "correctness_probe": [
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    },
+    "bs8": {
+      "tag": "baseline_bs8",
+      "case_tag": "bs8",
+      "batch_size": 8,
+      "input_len": 128,
+      "output_len": 128,
+      "ttft_ms_mean": 9.117950995763143,
+      "ttft_ms_median": 9.306073188781738,
+      "tpot_ms_mean": 2.553392543880332,
+      "tpot_ms_median": 2.6381202335432756,
+      "decode_tok_s": 3133.0866141884253,
+      "decode_tok_s_median": 3032.4622427292293,
+      "decode_tok_s_samples": [
+        3376.0320109676745,
+        3016.1231154042803,
+        3032.4622427292293
+      ],
+      "total_tok_s": 2984.332277627596,
+      "wall_s_mean": 0.3404446641604106,
+      "gpu_peak_mb": 3590,
+      "gpu_util_mean": 14.4,
+      "correctness_probe": [
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311,
+        7269,
+        2176,
+        13
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    },
+    "prefill": {
+      "tag": "baseline_prefill",
+      "case_tag": "prefill",
+      "batch_size": 1,
+      "input_len": 1024,
+      "output_len": 64,
+      "ttft_ms_mean": 7.396628459294637,
+      "ttft_ms_median": 4.163846373558044,
+      "tpot_ms_mean": 2.130619353718228,
+      "tpot_ms_median": 2.110535190218971,
+      "decode_tok_s": 469.3470930200932,
+      "decode_tok_s_median": 473.813469035903,
+      "decode_tok_s_samples": [
+        460.361617230035,
+        473.813469035903,
+        474.13196427069494
+      ],
+      "total_tok_s": 438.96554243910003,
+      "wall_s_mean": 0.14351923763751984,
+      "gpu_peak_mb": 3368,
+      "gpu_util_mean": 40.0,
+      "correctness_probe": [
+        6672,
+        1948,
+        39270,
+        323,
+        63762,
+        304,
+        3460,
+        4128,
+        1614,
+        44378,
+        11,
+        323,
+        2968,
+        14976,
+        18225,
+        311
+      ],
+      "config": {
+        "enable_graph": true,
+        "attn": "paged-attn",
+        "num_blocks": 512,
+        "block_size": 256,
+        "dtype": "bfloat16",
+        "pre_transpose": false,
+        "prefix_caching": true,
+        "chunked_prefill_size": 0,
+        "mixed_batching": false,
+        "draft_model": false,
+        "num_draft_tokens": 4
+      },
+      "ok": true
+    }
+  },
+  "best_config": [
+    "--enable-graph"
+  ],
+  "best_commit": "4c762dccbb3f8da097a838b32ad0480eab3c95c8",
+  "best_working_tree_diff": "best_working_tree.diff",
+  "working_tree_dirty": true,
+  "accepted_patch_count": 0,
+  "planner_model": "Qwen3-8B",
+  "planner_trace_dir": "llm",
+  "persistent_memory": "/data/work/InfiniLM-agent/runs/memory.jsonl",
+  "rounds": [
+    {
+      "round": 1,
+      "hypotheses": [
+        {
+          "hypothesis": {
+            "hid": "L1_L1_kernel_fusion-008",
+            "title": "通过 kernel_fusion 优化 kernel_hotspot 瓶颈",
+            "kind": "config",
+            "rationale": "kernel_hotspot 是首要瓶颈，kernel 时间占比高达 77.3%，其中 GEMM、Norm、Elementwise 等操作占比大。通过 kernel_fusion 可以减少 kernel 启动开销，提升整体效率。",
+            "payload": {
+              "extra_args": [
+                "--enable-kernel-fusion"
+              ],
+              "llm_generated": true,
+              "repair_count": 2
+            },
+            "expected": "主用例 median 吞吐提升 1-3%，成对 p25 提升 0.5-1.5%",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "validate_config",
+          "reason": "禁止或不完整的 harness 参数: --enable-kernel-fusion"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "hypotheses": [
+        {
+          "hypothesis": {
+            "hid": "L1_L1_L1_kernel_fusion-009",
+            "title": "通过 kernel_fusion 优化 kernel_hotspot 瓶颈",
+            "kind": "config",
+            "rationale": "当前 decode_overhead 瓶颈中，TPOT 比权重带宽下限高 2.6x，表明每 step 固定开销（kernel launch / Python 调度 / 小 kernel 低效）占主导。通过 kernel_fusion 可以减少 kernel launch 开销，提升吞吐。",
+            "payload": {
+              "extra_args": [
+                "--enable-kernel-fusion"
+              ],
+              "llm_generated": true,
+              "repair_count": 2
+            },
+            "expected": "decode_tok_s 和 total_tok_s 提升，GPU 利用率提高",
+            "risk": "medium",
+            "origin": "Qwen3-8B"
+          },
+          "decision": "reject",
+          "stage": "validate_config",
+          "reason": "禁止或不完整的 harness 参数: --enable-kernel-fusion"
+        }
+      ]
+    }
+  ],
+  "config": {
+    "workdir": "/data/work/InfiniLM-agent",
+    "infini_root": "/data/infini",
+    "python": "python3",
+    "cuda_path": "/usr/local/cuda/bin",
+    "build": {
+      "script": "scripts/agent_build.sh",
+      "timeout_s": 3600,
+      "jobs": 8,
+      "check_cmd": "cd {workdir} && INFINI_ROOT={infini_root} LD_LIBRARY_PATH={infini_root}/lib:$LD_LIBRARY_PATH PYTHONPATH={workdir}/python:$PYTHONPATH python -c \"import infinilm; print('import-ok')\""
+    },
+    "bench": {
+      "model": "/data/models/Qwen2.5-0.5B-Instruct",
+      "device": "cuda",
+      "dtype": "bfloat16",
+      "cases": [
+        {
+          "batch_size": 1,
+          "input_len": 128,
+          "output_len": 128,
+          "tag": "bs1"
+        },
+        {
+          "batch_size": 8,
+          "input_len": 128,
+          "output_len": 128,
+          "tag": "bs8"
+        },
+        {
+          "batch_size": 1,
+          "input_len": 1024,
+          "output_len": 64,
+          "tag": "prefill"
+        }
+      ],
+      "repeat": 3,
+      "warmup": 1,
+      "ab_repeat": 5,
+      "quant_model": "/data/models/Qwen2.5-0.5B-Instruct-GPTQ-Int4"
+    },
+    "llm": {
+      "provider": "openai",
+      "base_url": "http://127.0.0.1:8000/v1",
+      "api_key_env": "AGENT_LLM_API_KEY",
+      "model": "Qwen3-8B",
+      "temperature": 0.2,
+      "max_tokens": 4096,
+      "timeout_s": 600,
+      "require_success": true,
+      "disable_thinking": true,
+      "managed_server": true,
+      "server_model": "/data/models/Qwen3-8B",
+      "server_host": "127.0.0.1",
+      "server_port": 8000,
+      "server_startup_timeout_s": 900,
+      "server_num_blocks": 96,
+      "server_max_cache_len": 32768,
+      "server_extra_args": []
+    },
+    "thresholds": {
+      "min_speedup": 0.03,
+      "correctness_prefix": 16,
+      "max_mem_regress": 0.05
+    },
+    "max_rounds": 2,
+    "time_budget_s": 10800,
+    "runs_dir": "runs",
+    "memory_file": "memory.jsonl",
+    "initial_extra_args": [
+      "--enable-graph"
+    ],
+    "worktree_root": "/data/work/.agent_worktrees",
+    "max_patch_repairs": 2,
+    "patch_allowed_roots": [
+      "csrc/",
+      "python/infinilm/"
+    ],
+    "patch_max_files": 1
+  }
+}

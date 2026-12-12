@@ -7,8 +7,10 @@
 
 from __future__ import annotations
 
+import difflib
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field, asdict
 
@@ -26,6 +28,7 @@ class Hypothesis:
     payload: dict = field(default_factory=dict)
     expected: str = ""
     risk: str = "low"
+    origin: str = "rule"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -172,15 +175,21 @@ class Planner:
     # ---------- 对外 ----------
     def propose(self, diag: dict, memory_summary: str,
                 tried: set[str]) -> list[Hypothesis]:
-        hyps: list[Hypothesis] = []
         if self.llm.enabled:
             try:
                 hyps = self._propose_llm(diag, memory_summary, tried)
+                if hyps:
+                    return hyps
+                raise LLMError("LLM 未返回可执行假设")
             except (LLMError, ValueError, KeyError) as e:
-                self._log(f"LLM 规划失败，回退规则策略: {e}")
-        if not hyps:
-            hyps = self._propose_rules(diag, tried)
-        return hyps
+                self._log(f"LLM 规划失败: {e}")
+                if self.cfg.llm.require_success:
+                    raise
+        elif self.cfg.llm.require_success:
+            raise LLMError("require_success=true，但 LLM 未启用")
+        if self.cfg.llm.require_success:
+            raise LLMError("真实 LLM 模式禁止规则回退")
+        return self._propose_rules(diag, tried)
 
     # ---------- 规则策略 ----------
     def _propose_rules(self, diag: dict, tried: set[str]) -> list[Hypothesis]:
@@ -224,54 +233,200 @@ class Planner:
         with open(index, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    # ---------- LLM 策略 ----------
+    # ---------- LLM 策略：Planner 选题，Coder 看完整源码后生成补丁 ----------
     def _propose_llm(self, diag: dict, memory_summary: str,
                      tried: set[str]) -> list[Hypothesis]:
-        ctx = self._code_context(diag)
         prompt = _PLAN_PROMPT.format(
-            diagnosis=json.dumps(diag, ensure_ascii=False, indent=2)[:6000],
-            code=ctx[:12000],
-            memory=memory_summary,
+            diagnosis=json.dumps(diag, ensure_ascii=False, indent=2)[:14000],
+            code=self._source_catalog()[:16000],
+            memory=memory_summary[:6000],
             tried=", ".join(sorted(tried)) or "(无)",
+            max_files=self.cfg.patch_max_files,
+            max_hyps=self.cfg.candidates_per_round,
         )
-        text = self.llm.chat(_PLAN_SYSTEM, prompt)
-        data = parse_json_block(text)
+        data = parse_json_block(self.llm.chat(_PLAN_SYSTEM, prompt))
         out = []
-        for i, item in enumerate(data.get("hypotheses", [])[:4]):
+        for i, item in enumerate(data.get("hypotheses", [])[:self.cfg.candidates_per_round]):
             kind = item.get("kind", "config")
-            if item.get("id") in tried:
+            raw_id = str(item.get("id") or f"hyp{i+1}")
+            if raw_id in tried or kind not in ("config", "patch"):
                 continue
+            args = item.get("extra_args") or []
+            if kind == "config" and (not args or not all(isinstance(a, str) for a in args)):
+                # 空参数假设等于什么都没改，跑一轮只会把噪声当结论。
+                self._log(f"丢弃空参数假设 {raw_id}")
+                continue
+            hid = f"L{i+1}_{re.sub(r'[^A-Za-z0-9_.-]', '-', raw_id)[:60]}"
+            files = item.get("files") or []
+            if not isinstance(files, list):
+                raise ValueError("hypothesis.files 必须是数组")
             h = Hypothesis(
-                hid=f"L{i+1}_{item.get('id', 'hyp')}",
-                title=item.get("title", ""),
-                kind=kind,
-                rationale=item.get("rationale", ""),
-                payload=({"extra_args": item.get("extra_args", [])} if kind == "config"
-                         else {"diff": item.get("diff", ""),
-                               "files": item.get("files", [])}),
-                expected=item.get("expected", ""),
-                risk=item.get("risk", "medium"),
-            )
-            if kind == "patch" and not h.payload.get("diff"):
-                continue
+                hid=hid, title=str(item.get("title") or raw_id), kind=kind,
+                rationale=str(item.get("rationale") or ""),
+                payload=({"extra_args": args,
+                          "llm_generated": True} if kind == "config" else {
+                              "files": [str(x) for x in files], "diff": "",
+                              "llm_generated": True}),
+                expected=str(item.get("expected") or ""),
+                risk=str(item.get("risk") or "medium"),
+                origin=self.cfg.llm.model or "openai")
+            if kind == "patch":
+                try:
+                    h.payload["diff"] = self._generate_patch(h, diag)
+                except (LLMError, ValueError, KeyError) as exc:
+                    # 保留失败假设，让闭环在显式 repair 阶段反馈真实错误。
+                    h.payload["generation_error"] = str(exc)
+                    self._log(f"{hid} 初次 Coder 生成失败: {exc}")
             out.append(h)
         return out
 
-    def _code_context(self, diag: dict) -> str:
-        """按瓶颈挑相关文件，抽结构轮廓 + 关键片段，控制 token 体积。"""
-        wanted: list[str] = []
-        for b in diag.get("bottlenecks", []):
-            for rid in b.get("candidates", []):
-                for r in CODE_RULES:
-                    if r["id"] == rid:
-                        wanted.extend(r["files"])
-        files = list(dict.fromkeys(wanted))[:4]
+    def _generate_patch(self, h: Hypothesis, diag: dict) -> str:
+        files = h.payload.get("files") or []
+        if not files:
+            raise ValueError("patch 假设没有声明源码文件")
+        code = self._full_code_context(files)
+        prompt = _CODE_PROMPT.format(
+            plan=json.dumps({k: v for k, v in h.to_dict().items() if k != "payload"},
+                            ensure_ascii=False, indent=2),
+            diagnosis=json.dumps(diag, ensure_ascii=False, indent=2)[:10000],
+            code=code,
+        )
+        text = self.llm.chat(_CODE_SYSTEM, prompt, temperature=0.1)
+        return self._diff_from_response(text)
+
+    def _diff_from_response(self, text: str) -> str:
+        """优先用模型给的 search/replace 片段确定性生成 diff；再退回原始 diff。"""
+        try:
+            data = parse_json_block(text)
+        except (LLMError, ValueError, KeyError):
+            data = {}
+        if isinstance(data.get("edits"), list) and data["edits"]:
+            return self._diff_from_edits(data["edits"])
+        diff = data.get("diff") or ""
+        if not diff.strip():
+            diff = _extract_raw_diff(text)
+        if not diff.strip():
+            raise ValueError("Coder 输出中没有 edits 或 unified diff")
+        return _normalize_diff(diff) + "\n"
+
+    def _diff_from_edits(self, edits: list[dict]) -> str:
+        """把精确片段替换变成合法 unified diff，避免 8B 模型手写 hunk 头出错。"""
+        by_file: dict[str, list[tuple[str, str]]] = {}
+        for item in edits:
+            if not isinstance(item, dict):
+                raise ValueError("edit 必须是对象")
+            rel = str(item.get("file") or "").strip()
+            search = item.get("search")
+            replace = item.get("replace")
+            if not rel or not isinstance(search, str) or not isinstance(replace, str):
+                raise ValueError("edit 需要 file/search/replace 三个字段")
+            if not search:
+                raise ValueError("edit.search 不能为空")
+            by_file.setdefault(rel, []).append((search, replace))
+        if len(by_file) > self.cfg.patch_max_files:
+            raise ValueError(f"改动文件数超过 {self.cfg.patch_max_files}")
+        chunks = []
+        for rel, pairs in by_file.items():
+            if not rel.startswith(tuple(self.cfg.patch_allowed_roots)):
+                raise ValueError(f"源码路径不在 allowlist: {rel}")
+            if not os.path.isfile(os.path.join(self.ws.root, rel)):
+                raise ValueError(f"源码不存在: {rel}")
+            orig = self.ws.read(rel, max_bytes=200000)
+            new = orig
+            for search, replace in pairs:
+                count = new.count(search)
+                if count != 1:
+                    raise ValueError(f"search 片段在 {rel} 中出现 {count} 次，必须恰好 1 次")
+                new = new.replace(search, replace, 1)
+            if new == orig:
+                raise ValueError(f"{rel} 没有实际改动")
+            body = "".join(difflib.unified_diff(
+                orig.splitlines(True), new.splitlines(True),
+                fromfile=f"a/{rel}", tofile=f"b/{rel}", n=3))
+            if not body.strip():
+                raise ValueError(f"{rel} 生成 diff 为空")
+            chunks.append(f"diff --git a/{rel} b/{rel}\n{body}")
+        return "\n".join(chunks)
+
+    def repair(self, h: Hypothesis, stage: str, feedback: str) -> Hypothesis:
+        """Coder/Judge 反馈环：把 apply/build/correctness 的真实错误交回模型。"""
+        if not h.payload.get("llm_generated"):
+            raise LLMError("只有真实 LLM 假设可以进入 repair")
+        code = (self._full_code_context(h.payload.get("files") or [])
+                if h.kind == "patch" and h.payload.get("files") else self._source_catalog())
+        prompt = _REPAIR_PROMPT.format(
+            stage=stage, feedback=feedback[:10000],
+            hypothesis=json.dumps(h.to_dict(), ensure_ascii=False, indent=2)[:24000],
+            code=code[:50000], max_files=self.cfg.patch_max_files,
+        )
+        text = self.llm.chat(_CODE_SYSTEM, prompt, temperature=0.1)
+        data = {}
+        try:
+            data = parse_json_block(text)
+        except (LLMError, ValueError, KeyError):
+            data = {}
+        if h.kind == "patch":
+            h.payload.pop("generation_error", None)
+            try:
+                h.payload["diff"] = self._diff_from_response(text)
+            except (LLMError, ValueError) as exc:
+                # 与初次生成一致：保留失败结果，交给闭环下一轮 repair 处理。
+                h.payload["generation_error"] = str(exc)
+            if data.get("files"):
+                h.payload["files"] = [str(x) for x in data["files"]]
+        else:
+            # 模型有时直接给裸 JSON 数组 ["--attn", "paged-attn"]，也接受。
+            extra = data.get("extra_args") if isinstance(data, dict) else None
+            if extra is None:
+                start, end = text.find("["), text.rfind("]")
+                if start >= 0 and end > start:
+                    try:
+                        candidate = json.loads(text[start:end + 1])
+                    except ValueError:
+                        candidate = None
+                    if isinstance(candidate, list):
+                        extra = candidate
+            if not isinstance(extra, list):
+                raise LLMError("repair 未返回合法 extra_args")
+            h.payload["extra_args"] = [str(x) for x in extra]
+        h.payload["repair_count"] = h.payload.get("repair_count", 0) + 1
+        if h.kind != "patch":
+            h.payload.pop("generation_error", None)
+        return h
+
+    def _source_catalog(self) -> str:
+        wanted = [rel for rule in CODE_RULES for rel in rule["files"]]
+        model_file = ("csrc/models/qwen3/qwen3_for_causal_lm.cpp"
+                      if "qwen3" in self.cfg.bench.model.lower() else
+                      "csrc/models/qwen2/qwen2_for_causal_lm.cpp")
+        wanted.append(model_file)
+        chunks = []
+        for rel in dict.fromkeys(wanted):
+            path = os.path.join(self.ws.root, rel)
+            if not os.path.isfile(path):
+                continue
+            size = os.path.getsize(path)
+            allowed = rel.startswith(tuple(self.cfg.patch_allowed_roots))
+            patchable = allowed and size <= 50000
+            chunks.append(
+                f"### {rel}\nbytes={size} patchable={str(patchable).lower()}\n"
+                f"{self.ws.file_outline(rel)}")
+        return "\n\n".join(chunks)
+
+    def _full_code_context(self, files: list[str]) -> str:
+        if len(files) > self.cfg.patch_max_files:
+            raise ValueError(f"声明文件数超过 {self.cfg.patch_max_files}")
         chunks = []
         for rel in files:
-            if not self.ws.exists(rel):
-                continue
-            outline = self.ws.file_outline(rel)
-            chunks.append(f"### {rel}\n{outline}")
+            if not rel.startswith(tuple(self.cfg.patch_allowed_roots)):
+                raise ValueError(f"源码路径不在 allowlist: {rel}")
+            path = os.path.join(self.ws.root, rel)
+            if not os.path.isfile(path):
+                raise ValueError(f"源码不存在: {rel}")
+            if os.path.getsize(path) > 50000:
+                raise ValueError(f"源码超过 50000 bytes，请改选更聚焦的小文件: {rel}")
+            # 只有未截断的完整文件才交给 Coder，避免凭函数轮廓猜行号。
+            chunks.append(f"### FILE: {rel}\n{self.ws.read(rel, max_bytes=50001)}")
         return "\n\n".join(chunks)
 
     def _log(self, msg: str) -> None:
@@ -280,41 +435,145 @@ class Planner:
             f.write(f"[{time.strftime('%H:%M:%S')}] {msg}\n")
 
 
-_PLAN_SYSTEM = """你是 InfiniLM 推理引擎的性能优化专家。你在一个自主进化 Agent 中负责提出优化假设。
-要求：
-1. 只提出能被基准测试客观验证的改动；
-2. 优先低风险、收益明确的方案；
-3. 若给出代码补丁，必须是可被 `git apply` 应用的 unified diff，且只改动给定文件；
-4. 每个假设的 rationale 尽量引用相关顶会/系统工作（如 AWQ/Marlin、PagedAttention、
-   FlashAttention、Chunked Prefill、CUDA Graph、AccelOpt 等）作为依据；
-5. 参考「历史实验结果」中的 slow→fast 对复用成功经验，避开已被拒绝的方向；
-6. 严格输出 JSON。"""
+_PLAN_SYSTEM = """你是 InfiniLM 推理引擎 RSI Agent 的 Planner。必须根据硬件、负载、实测诊断和历史记忆选题。
+优先小、可逆、能客观验证的优化；没有证据时不要声称有收益。严格输出合法 JSON，不输出 Markdown 或注释。"""
 
-_PLAN_PROMPT = """## 当前性能诊断
+_PLAN_PROMPT = """## 硬件、负载与性能诊断
 {diagnosis}
 
-## 相关代码结构（函数/类签名）
+## 可检索源码目录
+patchable=true 表示下一步可以读取完整文件并修改；patch 只能选这些文件，最多 {max_files} 个。
 {code}
 
-## 已尝试过的实验
+## 已尝试实验
 {tried}
 
-## 历史实验结果
+## 变体档案（成功的机制可复用；dead 的不要再提）
 {memory}
 
-请给出 1-3 个新的优化假设，严格输出：
+## 可选动作表（config 只能从这里取值，且 extra_args 不能为空）
+- decode_overhead / low_gpu_util 明显 → ["--enable-graph"]
+- prefill 慢（长输入 TTFT 高） → ["--chunked-prefill-size", "256"] 或 ["--attn", "flash-attn"]
+- 高并发 bs8 吞吐低、利用率低 → ["--enable-mixed-batching"] 或 ["--max-batch-size", "16"]
+- 短请求无共享前缀、缓存维护是开销 → ["--disable-prefix-caching"]
+- GEMM 权重访存模式不匹配 → ["--pre-transpose"]
+
+规则：
+1. 已在上表之外、或历史记忆中被拒绝的做法不要重复提出；
+2. 若上表动作都已在历史中被拒绝，且存在 patchable=true 的源码文件，请提出 kind=patch 并给出具体 files（只选 1 个文件）；
+3. config 的 extra_args 必须非空；空参数会被直接丢弃。
+
+请给出最多 {max_hyps} 个互相独立、证据充分的新假设（按优先级排序）；harness 会依次做小样本粗筛。
+若只有一个高置信假设，给 1 个即可。patch 此处只选题，不要生成 diff。
+输出格式：
 {{
-  "hypotheses": [
-    {{
-      "id": "短横线标识",
-      "title": "一句话标题",
-      "kind": "config|patch",
-      "rationale": "为什么这个改动能解决诊断中的瓶颈",
-      "extra_args": ["--enable-graph"],      // kind=config 时给 harness 参数
-      "files": ["csrc/..."],                  // kind=patch 时给改动文件
-      "diff": "diff --git ...",               // kind=patch 时给 unified diff
-      "expected": "预期指标变化",
-      "risk": "low|medium|high"
-    }}
-  ]
+  "hypotheses": [{{
+    "id": "短横线标识", "title": "一句话标题", "kind": "config|patch",
+    "rationale": "证据与预期机制", "extra_args": [],
+    "files": ["patchable=true 的现有源码文件"],
+    "expected": "预期指标变化", "risk": "low|medium|high"
+  }}]
 }}"""
+
+_CODE_SYSTEM = """你是 InfiniLM RSI Agent 的 Coder。你根据给定完整源码和真实反馈给出精确的代码替换片段。
+只输出合法 JSON。不得修改评测、Agent、脚本或新增/删除文件。"""
+
+_CODE_PROMPT = """## 已选定假设
+{plan}
+
+## 实测诊断
+{diagnosis}
+
+## 完整源码（未截断，可直接复制片段）
+{code}
+
+不要手写 hunk 行号。改为给出精确的替换片段，由工具生成补丁。严格输出 JSON：
+{{"edits": [{{"file": "csrc/...", "search": "从源码逐字符复制的原片段", "replace": "替换后的片段"}}]}}
+要求：
+- 只改 1 个文件，改动尽量小；
+- search 必须与源码完全一致（含缩进与换行），且在文件中只出现一次；
+- 禁止只改注释、日志文案或空白，必须有可观测的运行时行为变化。"""
+
+_REPAIR_PROMPT = """## Judge 失败阶段
+{stage}
+
+## 真实工具反馈
+{feedback}
+
+## 上一版假设/补丁
+{hypothesis}
+
+## 完整源码或可选源码目录
+{code}
+
+修复失败，而不是解释失败。patch 仍只能改原计划文件且最多 {max_files} 个。
+- patch：输出 JSON {{"edits": [{{"file": "原计划文件", "search": "逐字符复制的原片段", "replace": "新片段"}}]}}，search 必须在文件中唯一；
+- config：只输出 JSON {{"extra_args": ["合法 harness 参数"]}}。
+不要输出 Markdown，不要改 benchmark、Agent 或构建脚本。"""
+
+
+def _extract_raw_diff(text: str) -> str:
+    start = text.find("diff --git ")
+    if start < 0:
+        start = text.find("--- a/")
+    if start < 0:
+        return ""
+    diff = text[start:].strip()
+    if diff.endswith("```"):
+        diff = diff[:-3].rstrip()
+    return _normalize_diff(diff) + "\n"
+
+
+def _normalize_diff(diff: str) -> str:
+    """兼容模型只给 ---/+++ 头、或把换行写成字面 \\n 的两种常见偏差。"""
+    if diff.count("\n") <= 1 and "\\n" in diff:
+        diff = diff.replace("\\n", "\n")
+    if "diff --git " not in diff and "--- a/" in diff:
+        lines = diff.splitlines()
+        out, i = [], 0
+        while i < len(lines):
+            line = lines[i]
+            if line.startswith("--- a/") and i + 1 < len(lines) and lines[i + 1].startswith("+++ b/"):
+                path = line[6:].strip()
+                out.append(f"diff --git a/{path} b/{path}")
+            out.append(line)
+            i += 1
+        diff = "\n".join(out)
+    return diff.rstrip()
+
+
+def validate_config_args(args: list[str]) -> list[str]:
+    """限制 LLM 只能调公开性能参数，不能替换模型或篡改评估输出。"""
+    if not isinstance(args, list) or not all(isinstance(x, str) for x in args):
+        raise ValueError("extra_args 必须是字符串数组")
+    flags = {"--enable-graph", "--pre-transpose", "--disable-prefix-caching",
+             "--enable-mixed-batching"}
+    valued = {"--attn", "--chunked-prefill-size", "--max-batch-size",
+              "--num-blocks", "--block-size"}
+    out, i = [], 0
+    while i < len(args):
+        flag = args[i]
+        if flag in flags:
+            out.append(flag)
+            i += 1
+            continue
+        if flag not in valued or i + 1 >= len(args):
+            raise ValueError(f"禁止或不完整的 harness 参数: {flag}")
+        value = args[i + 1]
+        if value.startswith("--"):
+            raise ValueError(f"参数缺值: {flag}")
+        if flag == "--attn":
+            if value not in ("paged-attn", "flash-attn"):
+                raise ValueError(f"非法 attention 后端: {value}")
+        else:
+            number = int(value)
+            limits = {"--chunked-prefill-size": (0, 8192),
+                      "--max-batch-size": (1, 64),
+                      "--num-blocks": (1, 4096),
+                      "--block-size": (16, 1024)}
+            lo, hi = limits[flag]
+            if not lo <= number <= hi:
+                raise ValueError(f"{flag} 超出安全范围: {number}")
+        out.extend([flag, value])
+        i += 2
+    return out

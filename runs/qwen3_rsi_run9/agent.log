@@ -1,0 +1,9 @@
+[02:28:28] run_id=qwen3_rsi_run9 workdir=/data/work/InfiniLM-agent
+[02:28:28] 测量基线…
+[02:28:51] ===== Round 1 =====
+[02:29:20] [L1_L1_kernel_fusion-007] 通过 kernel_fusion 优化 kernel_hotspot 瓶颈 (patch, origin=Qwen3-8B)
+[02:29:25] third_party/spdlog 链接主仓库依赖
+[02:29:25] third_party/json 链接主仓库依赖
+[02:33:50] ===== Round 2 =====
+[02:34:00] [L1_low_gpu_util-003] 启用混合批处理以提升 GPU 利用率 (config, origin=Qwen3-8B)
+[02:35:33] 完成

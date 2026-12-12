@@ -1,0 +1,8 @@
+{"event": "starting", "ts": "2026-12-10 02:28:51", "command": ["python3", "-m", "infinilm.server.inference_server", "--model", "/data/models/Qwen3-8B", "--device", "cuda", "--dtype", "bfloat16", "--host", "127.0.0.1", "--port", "8000", "--enable-paged-attn", "--attn", "paged-attn", "--max-batch-size", "1", "--num-blocks", "96", "--max-cache-len", "32768", "--max-new-tokens", "4096", "--log-level", "INFO"], "model": "/data/models/Qwen3-8B"}
+{"event": "ready", "ts": "2026-12-10 02:28:59", "pid": 220441, "model_info": {"object": "list", "data": [{"id": "Qwen3-8B", "object": "model", "created": 1796869739, "owned_by": "infinilm"}]}}
+{"event": "stopping", "ts": "2026-12-10 02:29:19", "pid": 220441}
+{"event": "stopped", "ts": "2026-12-10 02:29:20", "pid": 220441, "returncode": -15}
+{"event": "starting", "ts": "2026-12-10 02:33:50", "command": ["python3", "-m", "infinilm.server.inference_server", "--model", "/data/models/Qwen3-8B", "--device", "cuda", "--dtype", "bfloat16", "--host", "127.0.0.1", "--port", "8000", "--enable-paged-attn", "--attn", "paged-attn", "--max-batch-size", "1", "--num-blocks", "96", "--max-cache-len", "32768", "--max-new-tokens", "4096", "--log-level", "INFO"], "model": "/data/models/Qwen3-8B"}
+{"event": "ready", "ts": "2026-12-10 02:33:56", "pid": 228099, "model_info": {"object": "list", "data": [{"id": "Qwen3-8B", "object": "model", "created": 1796870036, "owned_by": "infinilm"}]}}
+{"event": "stopping", "ts": "2026-12-10 02:33:59", "pid": 228099}
+{"event": "stopped", "ts": "2026-12-10 02:34:00", "pid": 228099, "returncode": -15}
